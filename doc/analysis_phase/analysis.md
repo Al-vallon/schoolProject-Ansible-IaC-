@@ -1,10 +1,14 @@
 # First Analysis
 
+> NOTE : This document is internal and records the team thoughts, some thoughts
+> might be written in French, and some information might be wrong
+> **It is not a documentation** as it own as any information in here can be
+> outdated. The goal is to keep track of most of what happened in the
+> project lifetime.
+
 This document aims to collect the thoughts and analysis of the team.
 It is the base of all other documents.
 
-It is not a documentation as it own as any information in here can be outdated.
-The goal is to keep track of most of what happened in the project lifetime.
 
 
 ### [NDE 14/01/2026]
