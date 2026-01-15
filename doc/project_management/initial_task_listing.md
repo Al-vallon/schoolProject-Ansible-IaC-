@@ -27,11 +27,10 @@ a week before.
 - List tasks & backlogs (FU1)
 - List constraints (FU1)
 - Write the Technological choices = techno + versions + justifications (FU1)
-- Write Glossary (FU1)
-- Test Plan (FU1)
+- Test Plan (FU2)
 - CI Test Plan (FU1)
-- Process : naming conventions, Git rules
-- Write scripts/hooks for git rules/conventions if needed
+- Process : naming conventions, Git rules (END-ON-SITE)
+- Write scripts/hooks for git rules/conventions if needed (FU1)
 
 ## proxmox
 - Instal Proxmox ( waiting for server ) (END-ON-SITE)
@@ -73,3 +72,4 @@ a week before.
 ## doc
 - Perform a complete review on the documentation (DELIVERY)
 - Create a Keynote slide (KEYNOTE)
+- Write Glossary (FU1)
