@@ -12,6 +12,9 @@ The goal is to keep track of most of what happened in the project lifetime.
 Bastion ? Où ? sur un seul site ("site responsable sécurité") ? Sur tous les
 sites (aucune différence entre les site) ?
 
+> **Réponse avec Mathis** : Dans site "master", c'est uniquement pour l'accès
+> Externe.
+
 
 ### [BRAINSTO 14 janvier]
 
