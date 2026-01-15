@@ -19,3 +19,8 @@ The tasks are listed in the following Github project :
 To start the project, the team brainstormed a first list of tasks, this list
 is still available for traceability here :
 > [Initial task listing](initial_task_listing.md)
+
+## Convention
+
+The list of rules and conventions used while on this project are defined in the
+[Conventions](conventions.md) document
