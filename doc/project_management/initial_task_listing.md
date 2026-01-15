@@ -1,74 +1,75 @@
 
 # Milestones:
 
-- FIN-PRESENTIEL
+- END-ON-SITE
 - FU1
 - FU2
 - FU3
-- RENDU
+- DELIVERY
 - KEYNOTE
 
-> `TEAM-<MILESTONE>` : Date butoire équipe pour `MILESTONE`
-> En gros si on une deadline FU2, on veut finir peut-être 1 semaine avant
-> Et cette nouvelle "deadline" sera noté TEAM-FU2
+> `TEAM-<MILESTONE>` : team deadline for `MILESTONE`
+> For example, given a deadline FU2, we might want to define another deadline
+a week before.
+> This new "deadline" would be noted TEAM-FU2
 
 
 # Tasks
 
 ## project-management
 
-- Faire un Gantt (FU1)
+- Do a Gantt (FU1)
 - Benchmark (FU1)
-- Rédiger la liste des tickets (FU1)
-- Rédiger les diagrammes (FU1)
-    - Créer "Infrastructure diagram" (FU1)
+- Redact a ticket list (FU1)
+- Draw diagrams (FU1)
+    - Draw the "Infrastructure diagram" (FU1)
 - Setup GitOps (FU1)
-- Lister les tâches et créer les backlogs (FU1)
-- Lister les contraintes (FU1)
-- Document de choix = techno + version + justification (FU1)
-- Créer un glossaire (FU1)
-- Plan de test (FU1)
-- Plan de test en CI (FU1)
-- Process : convention de nommage, règles d'utilisation git
-- Mise en place éventuelle de scripts/hooks pour règles git
+- List tasks & backlogs (FU1)
+- List constraints (FU1)
+- Write the Technological choices = techno + versions + justifications (FU1)
+- Write Glossary (FU1)
+- Test Plan (FU1)
+- CI Test Plan (FU1)
+- Process : naming conventions, Git rules
+- Write scripts/hooks for git rules/conventions if needed
 
 ## proxmox
-- Installer Proxmox ( en attente serveur ) (FIN-PRESENTIEL)
-- Configurer Azure ( en attente serveur ) (FIN-PRESENTIEL)
-- Setup proxmox avec test du distanciel (FIN-PRESENTIEL)
+- Instal Proxmox ( waiting for server ) (END-ON-SITE)
+- Setup Azure ( waiting for server ) (END-ON-SITE)
+- Setup proxmox and test remote access (END-ON-SITE)
 
-- Installer Containers / VM
+- Install Containers / VM
     - IPAM (FU2)
     - Vault (FU2)
     - Reporting Solution (FU2)
 
-- Réseaux virtuels (FU1)
+- Setup VLANs (FU1)
 
 
 ## vpn-tunneling
-- Connecter 2 sites via VPN (FU2)
+- Connect 2 sites with VPN (FU2)
 
 ## rights
-- Limiter les IPs + Firewall opnsense (FU2)
-- Segmentation réseau (FU2)
+- limit IPs + Firewall opnsense (FU2)
+- Network Segmentation (FU2)
 - Kill switch VPN (FU2)
 - Kill switch Firewall (FU2)
 
 ## monitoring
-- Connecter Netbox au serveur DNS (FU2)
-- Journalisation Kibana (FU2)
-- Dashboard Elastic (FU2)
-- Alertes/remontées incidents Elastic(FU2)
+- Connect Netbox to the DNS server (FU2)
+- Kibana logg (FU2)
+- Elastic Dashboard (FU2)
+- Elastic alerts/incident reports(FU2)
 - PRA (FU3)
 
 
 ## jump-box
-- Mettre en place bastion sur Master (FU2)
+- Set up Bastion on Master (FU2)
 
 
 ## other
-- Préparer des questions (KEYNOTE)
+- Prepare the questions (KEYNOTE)
 
 ## doc
-- Faire une passe complète sur la doc (RENDU)
-- Créer diapo Keynote (KEYNOTE)
+- Perform a complete review on the documentation (DELIVERY)
+- Create a Keynote slide (KEYNOTE)
