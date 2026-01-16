@@ -1,56 +1,62 @@
-# Choix Techniques - Infrastructure Multi-Sites Proxmox
 
-## Stack Retenu
+# Technical Choices - Proxmox Multi-Site Infrastructure
 
-- **VPN** : WireGuard
-- **Firewall** : OPNsense
-- **Monitoring** : ?
 
----
+## Selected Stack
 
-## WireGuard - Avantages et Inconvénients
-
-### Avantages
-- **Architecture peer-to-peer** : Communication directe entre sites sans serveur central
-- **Résilience exceptionnelle** : Trafic d'infrastructure continue même si le bastion est indisponible
-- **Performance supérieure** : Très faible latence, haut débit, overhead minimal
-- **Sécurité moderne** : Algorithmes fixes et auditables, surface d'attaque réduite
-- **Opérations simplifiées** : Configuration minimaliste, maintenance légère, Infrastructure As Code
-- **Scalabilité multi-sites** : Ajout de sites rapide et simple
-
-### Inconvénient
-- Moins de flexibilité de configuration (mais inutile pour ce projet)
-- Écosystème moins mature historiquement (impact négligeable aujourd'hui)
+- **VPN**: WireGuard
+- **Firewall**: OPNsense
+- **Monitoring**: ?
 
 ---
 
-## OPNsense - Avantages et Inconvénients
 
-### Avantages
-- **Governance open-source durable** : Licence BSD claire, pas de dépendance commerciale
-- **Freemium sans limite** : Aucune fonctionnalité payante contrairement à pfSense
-- **Mise à jour régulière** : Correctifs de sécurité prédictibles
-- **Support WireGuard natif** : Interface intégrée, gestion multi-sites simplifiée
-- **Sécurité par défaut** : Hardening natif, Suricata IDS/IPS intégré (detection/prévention d'intrusion), MFA natif (multifactor auth)
-- **Administration moderne** : Interface web ergonomique, API complète
-    > Vérifier que la configuration peut être faite IaC (as code)
-- **Proxmox-friendly** : Déploiement stable en VM, performances optimales
+## WireGuard - Advantages and Disadvantages
 
-### Inconvénients
-- Moins de plugins tiers que pfSense (impact mineur pour les besoins courants)
-- Moins de documentation tierce externe (mais documentation officielle excellente)
+### Advantages
+- **Peer-to-peer architecture**: Direct communication between sites without a central server
+- **Exceptional resilience**: Infrastructure traffic continues even if the bastion is unavailable
+- **Superior performance**: Very low latency, high throughput, minimal overhead
+- **Modern security**: Fixed and auditable algorithms, reduced attack surface
+- **Simplified operations**: Minimalist configuration, lightweight maintenance, Infrastructure As Code
+- **Multi-site scalability**: Fast and simple addition of sites
+
+### Disadvantages
+- Less configuration flexibility (but unnecessary for this project)
+- Historically less mature ecosystem (negligible impact today)
 
 ---
 
-## Justification du Choix
 
-**WireGuard + OPNsense** offre la meilleure adéquation pour une infrastructure multi-sites Proxmox :
+## OPNsense - Advantages and Disadvantages
 
-1. **Résilience** : Élimine les points uniques de défaillance grâce à la topologie peer-to-peer
-2. **Continuité de service** : ZFS replication et backups persistent même sans bastion
-3. **Sécurité** : Approche moderne et auditable (WireGuard) + hardening natif (OPNsense)
-4. **Opérations** : Configuration légère et maintenable à long terme
-5. **Pérennité** : Open-source durable, sans risque de monétisation ou verrouillage
-6. **Synergie** : Intégration WireGuard/OPNsense native = déploiement simplifié
+### Advantages
+- **Sustainable open-source governance**: Clear BSD license, no commercial dependency
+- **Unlimited freemium**: No paid features unlike pfSense
+- **Regular updates**: Predictable security patches
+- **Native WireGuard support**: Integrated interface, simplified multi-site management
+- **Default security**: Native hardening, integrated Suricata IDS/IPS (intrusion detection/prevention), native MFA (multifactor auth)
+- **Modern administration**: Ergonomic web interface, complete API
+    > Check that configuration can be done IaC (as code)
+- **Proxmox-friendly**: Stable VM deployment, optimal performance
 
-Ce duo garantit une infrastructure **résiliente, performante, sécurisée et maintenable**.
+### Disadvantages
+- Fewer third-party plugins than pfSense (minor impact for common needs)
+- Less third-party external documentation (but excellent official documentation)
+
+---
+
+
+## Justification of the Choice
+
+
+**WireGuard + OPNsense** offers the best fit for a Proxmox multi-site infrastructure:
+
+1. **Resilience**: Eliminates single points of failure thanks to peer-to-peer topology
+2. **Service continuity**: ZFS replication and backups persist even without a bastion
+3. **Security**: Modern and auditable approach (WireGuard) + native hardening (OPNsense)
+4. **Operations**: Lightweight and maintainable configuration in the long term
+5. **Sustainability**: Durable open-source, no risk of monetization or lock-in
+6. **Synergy**: Native WireGuard/OPNsense integration = simplified deployment
+
+This duo guarantees an infrastructure that is **resilient, high-performance, secure, and maintainable**.
