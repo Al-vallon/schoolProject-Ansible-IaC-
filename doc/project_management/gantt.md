@@ -5,12 +5,12 @@ gantt
   dateFormat YYYY-MM-DD
 
   section Milestones
-  END-ON-SITE : milestone, m954, 2026-01-16, 0d
-  Follow-up 1 : milestone, m730, 2026-03-02, 0d
-  Follow-up 2 : milestone, m453, 2026-04-27, 0d
-  Follow-up 3 : milestone, m25, 2026-06-01, 0d
-  FINAL DELIVERY : milestone, m512, 2026-06-14, 0d
-  Keynote : milestone, m472, 2026-06-22, 0d
+  END-ON-SITE : milestone, m27, 2026-01-16, 0d
+  Follow-up 1 : milestone, m89, 2026-03-02, 0d
+  Follow-up 2 : milestone, m528, 2026-04-27, 0d
+  Follow-up 3 : milestone, m462, 2026-06-01, 0d
+  FINAL DELIVERY : milestone, m892, 2026-06-14, 0d
+  Keynote : milestone, m213, 2026-06-22, 0d
 
   section doc
   Write Glossary : 2026-01-15, 2026-01-18
@@ -31,13 +31,13 @@ gantt
   Prepare the questions : 2026-06-15, 2026-06-22
 
   section project-management
+  Process   naming conventions, Git rules : 2026-01-15, 2026-01-18
   Benchmark : 2026-01-15, 2026-01-18
   List tasks & backlogs : 2026-01-15, 2026-01-18
   Create a Gantt : 2026-01-15, 2026-01-18
   Draw the "Infrastructure diagram" : 2026-01-15, 2026-01-26
   List contraints : 2026-01-15, 2026-01-26
   Write the Technological choices : 2026-01-15, 2026-01-18
-  Process   naming conventions, Git rules : 2026-01-15, 2026-01-19
   Write scripts/hooks for git rules/conventions if needed : 2026-01-19, 2026-02-02
   Setup Gitops : 2026-01-26, 2026-01-29
   Create Test Plan : 2026-02-23, 2026-03-01
