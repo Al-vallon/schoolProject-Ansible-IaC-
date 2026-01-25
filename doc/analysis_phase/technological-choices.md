@@ -60,3 +60,18 @@
 6. **Synergy**: Native WireGuard/OPNsense integration = simplified deployment
 
 This duo guarantees an infrastructure that is **resilient, high-performance, secure, and maintainable**.
+
+---
+
+## UPDATE - 20/01/2026
+
+Following the configuration of Proxmox by a third party, we are no longer able to use the VPN of our choice. The VPN stack is now imposed, and the choice has been made to use **PfSense**.
+
+### Implications of Using PfSense
+
+- **Integration**: PfSense is widely recognized for its compatibility with Proxmox environments, ensuring stable and reliable virtual machine deployment.
+- **Flexibility**: PfSense offers extensive configuration options and a rich ecosystem of plugins, which can be beneficial for complex or evolving network requirements.
+- **Documentation and Support**: PfSense benefits from a large community and extensive third-party documentation, making troubleshooting and configuration easier.
+- **Security**: PfSense provides robust security features, including advanced firewall rules, VPN support, and intrusion detection/prevention systems.
+
+While the initial choice of WireGuard + OPNsense was justified by its simplicity, resilience, and modern security approach, the shift to PfSense aligns with the constraints imposed by the third-party configuration. The team will focus on leveraging PfSense's strengths to maintain a secure, resilient, and high-performance multi-site infrastructure.
