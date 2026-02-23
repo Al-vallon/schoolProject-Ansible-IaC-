@@ -73,3 +73,34 @@ Réseau totalement isolé :
 - Filtrage strict via pfSense
 
 Le choix du VLAN 200 améliore la lisibilité et la séparation logique des environnements.
+
+# 4. Plan d'adressage
+
+Le plan d’adressage est structuré selon le modèle :
+
+10.<SiteID>.<VLANID>.0/24
+
+## Site 1 – On-Prem
+
+| VLAN | Subnet |
+|------|--------|
+| 10   | 10.1.10.0/24 |
+| 99   | 10.1.99.0/24 |
+| 200  | 10.1.200.0/24 |
+
+## Site 2 – Remote
+
+| VLAN | Subnet |
+|------|--------|
+| 10   | 10.2.10.0/24 |
+| 99   | 10.2.99.0/24 |
+| 200  | 10.2.200.0/24 |
+
+## Site 3 – Futur
+
+| VLAN | Subnet |
+|------|--------|
+| 10   | 10.3.10.0/24 |
+| 99   | 10.3.99.0/24 |
+| 200  | 10.3.200.0/24 |
+
