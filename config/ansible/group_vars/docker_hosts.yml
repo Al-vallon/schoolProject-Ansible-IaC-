@@ -1,0 +1,23 @@
+---
+# Docker role defaults
+docker_edition: ce
+docker_packages:
+  - "docker-{{ docker_edition }}"
+  - "docker-{{ docker_edition }}-cli"
+  - containerd.io
+  - docker-compose-plugin
+  - docker-buildx-plugin
+
+# Base directory for all service deployments
+services_base_dir: /opt/services
+
+# SSH connection defaults for all hosts in docker_hosts group
+ansible_ssh_private_key_file: ~/.ssh/id_ed25519_epitech_tnsa810
+ansible_python_interpreter: /usr/bin/python3
+
+# Vault defaults
+vault_version: "1.15.4"
+vault_port: 8200
+vault_data_dir: "{{ services_base_dir }}/vault/data"
+vault_config_dir: "{{ services_base_dir }}/vault/config"
+vault_logs_dir: "{{ services_base_dir }}/vault/logs"

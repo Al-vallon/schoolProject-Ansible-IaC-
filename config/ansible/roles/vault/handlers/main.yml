@@ -1,0 +1,6 @@
+---
+- name: Restart vault
+  ansible.builtin.command:
+    cmd: docker compose restart
+    chdir: "{{ services_base_dir }}/vault"
+  changed_when: true

@@ -1,0 +1,49 @@
+---
+# Deploy HashiCorp Vault via Docker Compose
+
+- name: Create Vault directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ services_base_dir }}/vault"
+    - "{{ vault_data_dir }}"
+    - "{{ vault_config_dir }}"
+    - "{{ vault_logs_dir }}"
+
+- name: Deploy Vault configuration
+  ansible.builtin.template:
+    src: vault-config.hcl.j2
+    dest: "{{ vault_config_dir }}/vault.hcl"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vault
+
+- name: Deploy Vault docker-compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ services_base_dir }}/vault/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vault
+
+- name: Start Vault with Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ services_base_dir }}/vault"
+  changed_when: false
+
+- name: Wait for Vault to be ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ vault_port }}/v1/sys/health"
+    method: GET
+    status_code: [200, 429, 472, 473, 501]
+  register: vault_health
+  retries: 10
+  delay: 5
+  until: vault_health.status in [200, 429, 472, 473, 501]
