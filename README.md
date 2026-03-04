@@ -2,6 +2,9 @@
 
 # Table of Content
 
+- Developer Documentation
+    > Specific for developers
+    - [Ansible](config/ansible/README.md)
 - [Analysis Phase](doc/analysis_phase/analysis.md)
     > This phase records the team thoughts that lead to the specifications
     - [Benchmark VPN](doc/analysis_phase/benchmark/benchmark-VPN.md)
@@ -19,3 +22,8 @@
     > Final specifications written by the team
 - [Glossary](doc/glossary.md)
     > Explicit the project specific vocabulary
+
+# How to get started ?
+
+If you are a developer, chances are you're looking for the
+[Ansible configuration](config/ansible/README.md) (Project [IaC](doc/glossary.md#acronyms))

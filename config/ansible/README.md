@@ -11,21 +11,22 @@ Currently deployed services:
 
 ```
 config/ansible/
-├── ansible.cfg                         # Ansible settings
-├── site.yml                            # Main playbook
-├── inventory/
-│   └── hosts.yml                       # Target hosts
-├── group_vars/
-│   └── docker_hosts.yml                # Variables (versions, ports, paths)
-└── roles/
-    ├── docker/
-    │   └── tasks/main.yml              # Docker & Compose installation
-    └── vault/
-        ├── tasks/main.yml              # Vault deployment
-        ├── handlers/main.yml           # Restart handler
-        └── templates/
-            ├── docker-compose.yml.j2   # Compose template
-            └── vault-config.hcl.j2     # Vault server config
+├── ansible.cfg                     # core settings
+├── site.yml                        # entrypoint playbook
+├── inventory/                      # static host list
+│   └── hosts.yml
+├── group_vars/                     # group‑level variables
+│   ├── all.yml                     # globals
+│   ├── master_management_hosts.yml # specific to master_management_hosts
+│   └── …
+├── host_vars/                      # per‑host vars (including secrets)
+│   └── <hostname>/
+│       ├── vars.yml
+│       └── secret.yml
+├── roles/                          # reusable roles
+│   ├── docker/                     # docker install
+│   └── vault/                      # vault service
+└── run.sh                          # ansible launcher
 ```
 
 ## How to get started
@@ -47,12 +48,16 @@ cd config/ansible
 ./run.sh
 ```
 
-> Limit the host that will be configured with `--limit`
-> Example, to configure only hosts on Proxmox vm1 :
-> ```bash
-> cd config/ansible
-> ./run.sh --limit vm1-1,vm1-2
-> ```
+> NOTE: Limit the host that will be configured with `--limit`
+>
+> - Example:
+>   to configure only hosts on the Proxmox vm1 :
+>
+>   ```bash
+>     cd config/ansible
+>     ./run.sh --limit vm1-1,vm1-2
+>   ```
+>   Other hosts (vm001-1, etc.) will be ignored
 
 ### Adding a new service
 
