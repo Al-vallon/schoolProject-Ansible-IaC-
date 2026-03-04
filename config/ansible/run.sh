@@ -17,6 +17,5 @@ trap cleanup EXIT
 ssh-add "$KEY_PATH"
 
 echo "Running playbook..."
-ansible-playbook site.yml \
-    --extra-vars "@secrets.yml" \
-    --ask-vault-pass
+ansible-playbook site.yml --ask-vault-pass $@
+

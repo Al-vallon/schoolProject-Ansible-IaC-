@@ -1,8 +1,8 @@
 ---
 # Main playbook to deploy services via Docker Compose on Ubuntu
 
-- name: Deploy Docker services
-  hosts: docker_hosts
+- name: Master Cluster Management Machine Setup
+  hosts: master_management_hosts
   become: true
 
   pre_tasks:
@@ -14,3 +14,30 @@
   roles:
     - role: docker
     - role: vault
+
+- name: Slave Cluster Management Machine Setup
+  hosts: slave_management_hosts
+  become: true
+
+  pre_tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+  roles:
+    - role: docker
+    - role: vault
+
+- name: Management services setup
+  hosts: management_services_hosts
+  become: true
+
+  pre_tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+  roles:
+    - role: docker

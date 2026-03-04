@@ -11,9 +11,10 @@ docker_packages:
 # Base directory for all service deployments
 services_base_dir: /opt/services
 
-# SSH connection defaults for all hosts in docker_hosts group
+# SSH connection
 ansible_ssh_private_key_file: ~/.ssh/id_ed25519_epitech_tnsa810
 ansible_python_interpreter: /usr/bin/python3
+
 
 # Vault defaults
 vault_version: "1.15.4"

@@ -39,17 +39,6 @@ config/ansible/
 - SSH access to the target Ubuntu server
 - The target user must have `sudo` privileges
 
-### Configuration
-
-Edit `inventory/hosts.yml` and set your server's IP and SSH user:
-
-```yaml
-ubuntu-server:
-  ansible_host: <YOUR_SERVER_IP>
-  ansible_user: <YOUR_SSH_USER>
-```
-
-Adjust versions, ports, or paths in `group_vars/docker_hosts.yml` if needed.
 
 ### Run
 
@@ -57,6 +46,13 @@ Adjust versions, ports, or paths in `group_vars/docker_hosts.yml` if needed.
 cd config/ansible
 ./run.sh
 ```
+
+> Limit the host that will be configured with `--limit`
+> Example, to configure only hosts on Proxmox vm1 :
+> ```bash
+> cd config/ansible
+> ./run.sh --limit vm1-1,vm1-2
+> ```
 
 ### Adding a new service
 
