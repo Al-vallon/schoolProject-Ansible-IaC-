@@ -1,4 +1,17 @@
 ---
+- name: Configure WAN Admin Rules For Whitelisted IPs
+  pfsensible.core.pfsense_rule:
+    name: "{{ item.0.descr }} from {{ item.1.key }}"
+    interface: wan
+    action: pass
+    protocol: "{{ item.0.protocol }}"
+    source: "{{ item.1.value }}"
+    destination: "{{ item.0.destination }}"
+    state: present
+  loop: "{{ pfsense_firewall.wan_admin_rules | product(whitelisted_ips | dict2items) | list }}"
+  loop_control:
+    label: "{{ item.0.descr }} from {{ item.1.key }}"
+
 - name: Configure WAN Firewall Rules
   pfsensible.core.pfsense_rule:
     name: "{{ item.descr }}"

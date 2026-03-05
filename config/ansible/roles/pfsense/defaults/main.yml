@@ -8,24 +8,24 @@ pfsense_system:
 pfsense_interfaces:
   wan:
     device: vtnet0
-    ip: 5.196.51.229
+    ip: "{{ pfsense_wan_ip }}"
     subnet: 24
-    gateway: 5.196.51.254
+    gateway: "{{ pfsense_wan_gateway }}"
   lan:
     device: vtnet1
-    ip: 192.168.10.1
+    ip: 192.168.0.1
     subnet: 24
 
 pfsense_dhcp:
   lan:
     interface: lan
-    range_from: 192.168.10.4
-    range_to: 192.168.10.40
+    range_from: 192.168.0.10
+    range_to: 192.168.0.50
 
+# temp ips for ssh access to vms
 pfsense_hosts:
-  vm1_lan_ip: 192.168.10.2
-  vm2_lan_ip: 192.168.10.3
-  admin_source_ip: 163.5.3.84
+  vm1_lan_ip: 192.168.0.10
+  vm2_lan_ip: 192.168.0.11
 
 pfsense_nat:
   rules:
@@ -45,40 +45,31 @@ pfsense_nat:
 
 
 pfsense_firewall:
-  wan_rules:
-    - descr: "PING local to VM"
-      interface: wan
+  # Rule templates applied for EACH whitelisted IP (see whitelisted_ips in group_vars/all/secret.yml)
+  wan_admin_rules:
+    - descr: "PING to firewall"
       protocol: icmp
-      source: "{{ pfsense_hosts.admin_source_ip }}"
       destination: (self)
-      action: pass
 
+    - descr: "SSH to firewall"
+      protocol: tcp
+      destination: "(self):22"
+
+    - descr: "SSH to vm1"
+      protocol: tcp
+      destination: "{{ pfsense_hosts.vm1_lan_ip }}:22"
+
+    - descr: "SSH to vm2"
+      protocol: tcp
+      destination: "{{ pfsense_hosts.vm2_lan_ip }}:22"
+
+  # Static WAN rules (not per-IP)
+  wan_rules:
     - descr: "Connect to HTTPS"
       interface: wan
       protocol: tcp
       source: any
       destination: "(self):443"
-      action: pass
-
-    - descr: "Connect SSH PFSense"
-      interface: wan
-      protocol: tcp
-      source: "{{ pfsense_hosts.admin_source_ip }}"
-      destination: "(self):22"
-      action: pass
-
-    - descr: "Connect SSH vm1"
-      interface: wan
-      protocol: tcp
-      source: "{{ pfsense_hosts.admin_source_ip }}"
-      destination: "{{ pfsense_hosts.vm1_lan_ip }}:22"
-      action: pass
-
-    - descr: "Connect SSH vm2"
-      interface: wan
-      protocol: tcp
-      source: "{{ pfsense_hosts.admin_source_ip }}"
-      destination: "{{ pfsense_hosts.vm2_lan_ip }}:22"
       action: pass
 
   lan_rules:
