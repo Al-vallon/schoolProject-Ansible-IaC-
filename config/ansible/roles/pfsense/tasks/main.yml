@@ -7,6 +7,10 @@
   ansible.builtin.import_tasks: system.yml
   tags: [pfsense, pfsense-system]
 
+- name: Configure VLANs
+  ansible.builtin.import_tasks: vlans.yml
+  tags: [pfsense, pfsense-vlans]
+
 - name: Configure interfaces
   ansible.builtin.import_tasks: interfaces.yml
   tags: [pfsense, pfsense-interfaces]

@@ -1,21 +1,71 @@
 ---
-- name: Configure WAN Interface
-  pfsensible.core.pfsense_interface:
-    descr: WAN
-    interface: "{{ pfsense_interfaces.wan.device }}"
-    ipv4_type: static
-    ipv4_address: "{{ pfsense_interfaces.wan.ip }}"
-    ipv4_prefixlen: "{{ pfsense_interfaces.wan.subnet }}"
-    ipv4_gateway: WANGW
-    enable: true
-    state: present
+- name: Initialize interface list (WAN + LAN)
+  ansible.builtin.set_fact:
+    pfsense_all_interfaces:
+      - descr: WAN
+        interface: "{{ pfsense_interfaces.wan.device }}"
+        ipv4_type: static
+        ipv4_address: "{{ pfsense_interfaces.wan.ip }}"
+        ipv4_prefixlen: "{{ pfsense_interfaces.wan.subnet }}"
+        ipv4_gateway: WANGW
+        enable: true
+        state: present
+      - descr: LAN
+        interface: "{{ pfsense_interfaces.lan.device }}"
+        ipv4_type: static
+        ipv4_address: "{{ pfsense_interfaces.lan.ip }}"
+        ipv4_prefixlen: "{{ pfsense_interfaces.lan.subnet }}"
+        enable: true
+        state: present
 
-- name: Configure LAN Interface
-  pfsensible.core.pfsense_interface:
-    descr: LAN
-    interface: "{{ pfsense_interfaces.lan.device }}"
-    ipv4_type: static
-    ipv4_address: "{{ pfsense_interfaces.lan.ip }}"
-    ipv4_prefixlen: "{{ pfsense_interfaces.lan.subnet }}"
-    enable: true
-    state: present
+- name: Append VLAN interfaces to list
+  ansible.builtin.set_fact:
+    pfsense_all_interfaces: >-
+      {{ pfsense_all_interfaces + [{
+        'descr':         item.value.descr,
+        'interface':     item.value.parent ~ '.' ~ (item.value.vlan_id | string),
+        'ipv4_type':    'static',
+        'ipv4_address':  item.value.ip,
+        'ipv4_prefixlen': item.value.subnet,
+        'enable':        true,
+        'state':        'present'
+      }] }}
+  loop: "{{ pfsense_vlans | dict2items }}"
+  loop_control:
+    label: "{{ item.value.descr }}"
+
+- name: Apply interfaces with automatic stale cleanup
+  block:
+    - name: Aggregate all interfaces (purge undeclared)
+      pfsensible.core.pfsense_aggregate:
+        purge_interfaces: true
+        aggregated_interfaces: "{{ pfsense_all_interfaces }}"
+
+  rescue:
+    # If aggregate failed (e.g. "Port already in use"), a stale
+    # interface is holding a port we need. Purge everything except
+    # WAN + LAN, then retry with the full list.
+    - name: "Rescue: purge all non-core interfaces"
+      pfsensible.core.pfsense_aggregate:
+        purge_interfaces: true
+        aggregated_interfaces:
+          - descr: WAN
+            interface: "{{ pfsense_interfaces.wan.device }}"
+            ipv4_type: static
+            ipv4_address: "{{ pfsense_interfaces.wan.ip }}"
+            ipv4_prefixlen: "{{ pfsense_interfaces.wan.subnet }}"
+            ipv4_gateway: WANGW
+            enable: true
+            state: present
+          - descr: LAN
+            interface: "{{ pfsense_interfaces.lan.device }}"
+            ipv4_type: static
+            ipv4_address: "{{ pfsense_interfaces.lan.ip }}"
+            ipv4_prefixlen: "{{ pfsense_interfaces.lan.subnet }}"
+            enable: true
+            state: present
+
+    - name: "Rescue: retry aggregate with all interfaces"
+      pfsensible.core.pfsense_aggregate:
+        purge_interfaces: true
+        aggregated_interfaces: "{{ pfsense_all_interfaces }}"

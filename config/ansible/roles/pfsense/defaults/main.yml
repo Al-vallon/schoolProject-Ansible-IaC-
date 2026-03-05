@@ -16,6 +16,43 @@ pfsense_interfaces:
     ip: 192.168.0.1
     subnet: 24
 
+# Each VLAN is created on the LAN parent, then assigned a pfSense
+# interface with a gateway IP of <subnet>.1/24.
+pfsense_vlans:
+  security:
+    vlan_id: 98
+    descr: SECURITY
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: 192.168.10.1
+    subnet: 24
+    hosts:
+      - "{{ pfsense_hosts.vm1_lan_ip }}"
+
+  management:
+    vlan_id: 99
+    descr: MANAGEMENT
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: 192.168.20.1
+    subnet: 24
+    hosts:
+      - "{{ pfsense_hosts.vm2_lan_ip }}"
+
+  user:
+    vlan_id: 10
+    descr: USER
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: 192.168.30.1
+    subnet: 24
+    hosts: []
+
+  guest:
+    vlan_id: 200
+    descr: GUEST
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: 192.168.40.1
+    subnet: 24
+    hosts: []
+
 pfsense_dhcp:
   lan:
     interface: lan
@@ -93,3 +130,50 @@ pfsense_firewall:
       destination: any
       action: pass
       ipprotocol: inet6
+
+  vlan_rules:
+    - descr: "SECURITY block all"
+      interface: security
+      action: block
+      source: any
+      destination: any
+      before: bottom
+
+    - descr: "MANAGEMENT block all"
+      interface: management
+      action: block
+      source: any
+      destination: any
+      before: bottom
+
+    - descr: "USER allow outbound internet"
+      interface: user
+      action: pass
+      source: NET:USER
+      destination: wan
+
+    - descr: "USER allow intra-VLAN"
+      interface: user
+      action: pass
+      source: NET:USER
+      destination: NET:USER
+
+    - descr: "USER block all"
+      interface: user
+      action: block
+      source: any
+      destination: any
+      before: bottom
+
+    - descr: "GUEST allow outbound internet"
+      interface: guest
+      action: pass
+      source: NET:GUEST
+      destination: wan
+
+    - descr: "GUEST block all"
+      interface: guest
+      action: block
+      source: any
+      destination: any
+      before: bottom
