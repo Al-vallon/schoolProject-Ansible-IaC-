@@ -13,7 +13,7 @@ pfsense_interfaces:
     gateway: "{{ pfsense_wan_gateway }}"
   lan:
     device: vtnet1
-    ip: 192.168.0.1
+    ip: "{{ pfsense_masked_lan_root }}.0.1"
     subnet: 24
 
 # Each VLAN is created on the LAN parent, then assigned a pfSense
@@ -23,7 +23,7 @@ pfsense_vlans:
     vlan_id: 98
     descr: SECURITY
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.10.1
+    ip: "{{ pfsense_masked_lan_root }}.10.1"
     subnet: 24
     hosts:
       - "{{ pfsense_hosts.vm1_lan_ip }}"
@@ -32,7 +32,7 @@ pfsense_vlans:
     vlan_id: 99
     descr: MANAGEMENT
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.20.1
+    ip: "{{ pfsense_masked_lan_root }}.20.1"
     subnet: 24
     hosts:
       - "{{ pfsense_hosts.vm2_lan_ip }}"
@@ -41,7 +41,7 @@ pfsense_vlans:
     vlan_id: 10
     descr: USER
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.30.1
+    ip: "{{ pfsense_masked_lan_root }}.30.1"
     subnet: 24
     hosts: []
 
@@ -49,20 +49,20 @@ pfsense_vlans:
     vlan_id: 200
     descr: GUEST
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.40.1
+    ip: "{{ pfsense_masked_lan_root }}.40.1"
     subnet: 24
     hosts: []
 
 pfsense_dhcp:
   lan:
     interface: lan
-    range_from: 192.168.0.10
-    range_to: 192.168.0.50
+    range_from: "{{ pfsense_masked_lan_root }}.0.10"
+    range_to: "{{ pfsense_masked_lan_root }}.0.50"
 
 # temp ips for ssh access to vms
 pfsense_hosts:
-  vm1_lan_ip: 192.168.0.10
-  vm2_lan_ip: 192.168.0.11
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.0.10"
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.0.11"
 
 pfsense_nat:
   rules:
@@ -150,7 +150,7 @@ pfsense_firewall:
       interface: user
       action: pass
       source: NET:USER
-      destination: wan
+      destination: IP:WAN
 
     - descr: "USER allow intra-VLAN"
       interface: user
@@ -169,7 +169,7 @@ pfsense_firewall:
       interface: guest
       action: pass
       source: NET:GUEST
-      destination: wan
+      destination: IP:WAN
 
     - descr: "GUEST block all"
       interface: guest
