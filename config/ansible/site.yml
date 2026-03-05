@@ -29,7 +29,7 @@
     - role: docker
     - role: vault
 
-- name: Management services setup
+- name: Management Services Setup
   hosts: management_services_hosts
   become: true
 
@@ -41,3 +41,10 @@
 
   roles:
     - role: docker
+
+- name: PfSense Firewall Configuration
+  hosts: firewalls
+  gather_facts: false
+
+  roles:
+    - role: pfsense

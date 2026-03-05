@@ -1,0 +1,21 @@
+---
+- name: Configure WAN Interface
+  pfsensible.core.pfsense_interface:
+    descr: WAN
+    interface: "{{ pfsense_interfaces.wan.device }}"
+    ipv4_type: static
+    ipv4_address: "{{ pfsense_interfaces.wan.ip }}"
+    ipv4_prefixlen: "{{ pfsense_interfaces.wan.subnet }}"
+    ipv4_gateway: WANGW
+    enable: true
+    state: present
+
+- name: Configure LAN Interface
+  pfsensible.core.pfsense_interface:
+    descr: LAN
+    interface: "{{ pfsense_interfaces.lan.device }}"
+    ipv4_type: static
+    ipv4_address: "{{ pfsense_interfaces.lan.ip }}"
+    ipv4_prefixlen: "{{ pfsense_interfaces.lan.subnet }}"
+    enable: true
+    state: present

@@ -1,0 +1,6 @@
+---
+- name: Configure System Settings
+  pfsensible.core.pfsense_setup:
+    hostname: "{{ pfsense_system.hostname }}"
+    domain: "{{ pfsense_system.domain }}"
+    dns_addresses: "{{ pfsense_system.dns_servers | join(' ') }}"

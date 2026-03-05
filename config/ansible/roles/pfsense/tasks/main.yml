@@ -1,0 +1,28 @@
+---
+# pfSense configuration role
+# Uses pfsensible.core collection modules
+# Requires: ansible-galaxy collection install pfsensible.core
+
+- name: Configure system settings
+  ansible.builtin.import_tasks: system.yml
+  tags: [pfsense, pfsense-system]
+
+- name: Configure interfaces
+  ansible.builtin.import_tasks: interfaces.yml
+  tags: [pfsense, pfsense-interfaces]
+
+- name: Configure gateway
+  ansible.builtin.import_tasks: gateway.yml
+  tags: [pfsense, pfsense-gateway]
+
+- name: Configure DHCP
+  ansible.builtin.import_tasks: dhcp.yml
+  tags: [pfsense, pfsense-dhcp]
+
+- name: Configure NAT rules
+  ansible.builtin.import_tasks: nat.yml
+  tags: [pfsense, pfsense-nat]
+
+- name: Configure firewall rules
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [pfsense, pfsense-firewall]

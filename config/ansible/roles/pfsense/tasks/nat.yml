@@ -1,0 +1,13 @@
+---
+- name: Configure NAT Port Forward Rules
+  pfsensible.core.pfsense_nat_port_forward:
+    descr: "{{ item.descr }}"
+    interface: "{{ item.interface }}"
+    protocol: "{{ item.protocol }}"
+    source: "{{ item.source | default('any') }}"
+    destination: "{{ item.destination }}"
+    target: "{{ item.target }}"
+    state: present
+  loop: "{{ pfsense_nat.rules }}"
+  loop_control:
+    label: "{{ item.descr }}"

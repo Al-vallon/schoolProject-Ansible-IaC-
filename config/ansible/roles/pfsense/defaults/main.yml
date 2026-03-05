@@ -1,0 +1,105 @@
+# System
+pfsense_system:
+  hostname: pfSense
+  domain: home.arpa
+  dns_servers:
+    - 8.8.8.8
+
+pfsense_interfaces:
+  wan:
+    device: vtnet0
+    ip: 5.196.51.229
+    subnet: 24
+    gateway: 5.196.51.254
+  lan:
+    device: vtnet1
+    ip: 192.168.10.1
+    subnet: 24
+
+pfsense_dhcp:
+  lan:
+    interface: lan
+    range_from: 192.168.10.4
+    range_to: 192.168.10.40
+
+pfsense_hosts:
+  vm1_lan_ip: 192.168.10.2
+  vm2_lan_ip: 192.168.10.3
+  admin_source_ip: 163.5.3.84
+
+pfsense_nat:
+  rules:
+    - descr: "SSH from local vm1"
+      interface: wan
+      protocol: tcp
+      source: any
+      destination: (self):2222
+      target: "{{ pfsense_hosts.vm1_lan_ip }}:22"
+
+    - descr: "SSH from local vm2"
+      interface: wan
+      protocol: tcp
+      source: any
+      destination: (self):2223
+      target: "{{ pfsense_hosts.vm2_lan_ip }}:22"
+
+
+pfsense_firewall:
+  wan_rules:
+    - descr: "PING local to VM"
+      interface: wan
+      protocol: icmp
+      source: "{{ pfsense_hosts.admin_source_ip }}"
+      destination: (self)
+      action: pass
+
+    - descr: "Connect to HTTPS"
+      interface: wan
+      protocol: tcp
+      source: any
+      destination: "(self):443"
+      action: pass
+
+    - descr: "Connect SSH PFSense"
+      interface: wan
+      protocol: tcp
+      source: "{{ pfsense_hosts.admin_source_ip }}"
+      destination: "(self):22"
+      action: pass
+
+    - descr: "Connect SSH vm1"
+      interface: wan
+      protocol: tcp
+      source: "{{ pfsense_hosts.admin_source_ip }}"
+      destination: "{{ pfsense_hosts.vm1_lan_ip }}:22"
+      action: pass
+
+    - descr: "Connect SSH vm2"
+      interface: wan
+      protocol: tcp
+      source: "{{ pfsense_hosts.admin_source_ip }}"
+      destination: "{{ pfsense_hosts.vm2_lan_ip }}:22"
+      action: pass
+
+  lan_rules:
+
+    - descr: "LAN TCP out"
+      interface: lan
+      protocol: tcp
+      source: lan
+      destination: any
+      action: pass
+
+    - descr: "Default allow LAN to any rule"
+      interface: lan
+      source: lan
+      destination: any
+      action: pass
+      ipprotocol: inet
+
+    - descr: "Default allow LAN IPv6 to any rule"
+      interface: lan
+      source: lan
+      destination: any
+      action: pass
+      ipprotocol: inet6

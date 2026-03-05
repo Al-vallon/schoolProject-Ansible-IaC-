@@ -33,12 +33,27 @@ config/ansible/
 
 ### Prerequisites
 
-- Ansible installed on your local machine
-  - on macOS: `brew install ansible` or `pip install ansible`
-  - on Ubuntu: `sudo apt update && sudo apt install ansible`
-  - verify with `ansible --version` and `ansible-playbook --version`
-- SSH access to the target Ubuntu server
-- The target user must have `sudo` privileges
+- **Ansible** installed on your local machine :
+  - on macOS:
+    ```sh
+    brew install ansible
+    ```
+  - on Ubuntu:
+    ```sh
+    sudo apt update && sudo apt install ansible
+    ```
+  > NOTE: verify with
+  > ```sh
+  > ansible --version
+  > ansible-playbook --version
+  > ```
+
+- **pfsensible** :
+  ```sh
+  cd config/ansible
+  ansible-galaxy collection install -r requirements.yml
+  ```
+
 
 
 ### Run

@@ -1,0 +1,8 @@
+---
+- name: Configure DHCP Server On LAN
+  pfsensible.core.pfsense_dhcp_server:
+    interface: "{{ pfsense_dhcp.lan.interface }}"
+    enable: true
+    range_from: "{{ pfsense_dhcp.lan.range_from }}"
+    range_to: "{{ pfsense_dhcp.lan.range_to }}"
+    state: present

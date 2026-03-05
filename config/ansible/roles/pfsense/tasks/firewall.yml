@@ -1,0 +1,29 @@
+---
+- name: Configure WAN Firewall Rules
+  pfsensible.core.pfsense_rule:
+    name: "{{ item.descr }}"
+    interface: "{{ item.interface }}"
+    action: "{{ item.action }}"
+    protocol: "{{ item.protocol | default(omit) }}"
+    ipprotocol: "{{ item.ipprotocol | default('inet') }}"
+    source: "{{ item.source }}"
+    destination: "{{ item.destination }}"
+    destination_port: "{{ item.destination_port | default(omit) }}"
+    state: present
+  loop: "{{ pfsense_firewall.wan_rules }}"
+  loop_control:
+    label: "{{ item.descr }}"
+
+- name: Configure LAN Firewall Rules
+  pfsensible.core.pfsense_rule:
+    name: "{{ item.descr }}"
+    interface: "{{ item.interface }}"
+    action: "{{ item.action }}"
+    protocol: "{{ item.protocol | default(omit) }}"
+    ipprotocol: "{{ item.ipprotocol | default('inet') }}"
+    source: "{{ item.source }}"
+    destination: "{{ item.destination }}"
+    state: present
+  loop: "{{ pfsense_firewall.lan_rules }}"
+  loop_control:
+    label: "{{ item.descr }}"
