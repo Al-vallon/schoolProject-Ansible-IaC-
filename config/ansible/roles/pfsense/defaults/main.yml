@@ -51,6 +51,10 @@ pfsense_firewall:
       protocol: icmp
       destination: (self)
 
+    - descr: "HTTPS to firewall"
+      protocol: tcp
+      destination: (self):443
+
     - descr: "SSH to firewall"
       protocol: tcp
       destination: "(self):22"
@@ -63,14 +67,9 @@ pfsense_firewall:
       protocol: tcp
       destination: "{{ pfsense_hosts.vm2_lan_ip }}:22"
 
-  # Static WAN rules (not per-IP)
-  wan_rules:
-    - descr: "Connect to HTTPS"
-      interface: wan
-      protocol: tcp
-      source: any
-      destination: "(self):443"
-      action: pass
+  # Static WAN rules
+  wan_rules: []
+
 
   lan_rules:
 
