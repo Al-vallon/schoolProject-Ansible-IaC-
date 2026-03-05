@@ -21,7 +21,7 @@
     owner: root
     group: root
     mode: "0644"
-  notify: Restart vault
+  notify: Restart Vault
 
 - name: Deploy Vault docker-compose file
   ansible.builtin.template:
@@ -30,7 +30,7 @@
     owner: root
     group: root
     mode: "0644"
-  notify: Restart vault
+  notify: Restart Vault
 
 - name: Start Vault with Docker Compose
   ansible.builtin.command:
