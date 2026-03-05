@@ -29,6 +29,7 @@ L’architecture doit garantir :
 | VLAN ID | Nom        | Rôle |
 |----------|------------|------|
 | 10       | Users      | Postes employés + accès aux applications internes |
+| 98       | Security   | Security infrastructure |
 | 99       | Management | Administration infrastructure |
 | 200      | Guest      | Réseau isolé visiteurs |
 
@@ -48,18 +49,28 @@ Les flux sont restreints vers :
 
 ---
 
+## VLAN 98 – Security
+
+Contient :
+- Bastion
+- Vault
+
+Objectif :
+- Isoler totalement les composants critiques
+- Empêcher tout accès direct depuis VLAN Users ou Guest
+
+---
+
 ## VLAN 99 – Management
 
 Contient :
 - pfSense
 - Proxmox
-- Bastion
 - NetBox
-- Vault
 - Outils d’administration
 
 Objectif :
-- Isoler totalement les composants critiques
+- Isoler totalement les composants de management
 - Empêcher tout accès direct depuis VLAN Users ou Guest
 
 ---
@@ -85,6 +96,7 @@ Le plan d’adressage est structuré selon le modèle :
 | VLAN | Subnet |
 |------|--------|
 | 10   | 10.1.10.0/24 |
+| 98   | 10.1.98.0/24 |
 | 99   | 10.1.99.0/24 |
 | 200  | 10.1.200.0/24 |
 
@@ -93,6 +105,7 @@ Le plan d’adressage est structuré selon le modèle :
 | VLAN | Subnet |
 |------|--------|
 | 10   | 10.2.10.0/24 |
+| 98   | 10.2.98.0/24 |
 | 99   | 10.2.99.0/24 |
 | 200  | 10.2.200.0/24 |
 
@@ -101,6 +114,6 @@ Le plan d’adressage est structuré selon le modèle :
 | VLAN | Subnet |
 |------|--------|
 | 10   | 10.3.10.0/24 |
+| 98   | 10.3.98.0/24 |
 | 99   | 10.3.99.0/24 |
 | 200  | 10.3.200.0/24 |
-
