@@ -13,7 +13,7 @@ pfsense_interfaces:
     gateway: "{{ pfsense_wan_gateway }}"
   lan:
     device: vtnet1
-    ip: "{{ pfsense_masked_lan_root }}.0.1"
+    ip: 192.168.0.1
     subnet: 24
 
 # Each VLAN is created on the LAN parent, then assigned a pfSense
@@ -56,13 +56,42 @@ pfsense_vlans:
 pfsense_dhcp:
   lan:
     interface: lan
-    range_from: "{{ pfsense_masked_lan_root }}.0.10"
-    range_to: "{{ pfsense_masked_lan_root }}.0.50"
+    range_from: 192.168.0.100
+    range_to: 192.168.0.200
+  security:
+    interface: security
+    range_from: "{{ pfsense_masked_lan_root }}.10.100"
+    range_to: "{{ pfsense_masked_lan_root }}.10.200"
+  management:
+    interface: management
+    range_from: "{{ pfsense_masked_lan_root }}.20.100"
+    range_to: "{{ pfsense_masked_lan_root }}.20.200"
+  user:
+    interface: user
+    range_from: "{{ pfsense_masked_lan_root }}.30.100"
+    range_to: "{{ pfsense_masked_lan_root }}.30.200"
+  guest:
+    interface: guest
+    range_from: "{{ pfsense_masked_lan_root }}.40.100"
+    range_to: "{{ pfsense_masked_lan_root }}.40.200"
+
+pfsense_dhcp_static_mappings:
+  - name: vm1
+    macaddr: "aa:bb:cc:dd:ee:01"
+    ipaddr: "{{ pfsense_hosts.vm1_lan_ip }}"
+    netif: security
+    descr: "VM1 in Security VLAN"
+
+  - name: vm2
+    macaddr: "aa:bb:cc:dd:ee:02"
+    ipaddr: "{{ pfsense_hosts.vm2_lan_ip }}"
+    netif: management
+    descr: "VM2 in Management VLAN"
 
 # temp ips for ssh access to vms
 pfsense_hosts:
-  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.0.10"
-  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.0.11"
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.10.10"
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.20.10"
 
 pfsense_nat:
   rules:
