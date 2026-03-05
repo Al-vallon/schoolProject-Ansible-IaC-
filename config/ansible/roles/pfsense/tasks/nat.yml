@@ -1,0 +1,7 @@
+---
+# Apply all declared NAT port forwards and purge any that are not in the list.
+- name: Aggregate NAT Port Forward Rules (purge undeclared)
+  pfsensible.core.pfsense_aggregate:
+    purge_nat_port_forwards: true
+    aggregated_nat_port_forwards: >-
+      {{ pfsense_nat.rules | map('combine', {'state': 'present'}) | list }}

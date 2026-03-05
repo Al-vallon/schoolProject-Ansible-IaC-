@@ -1,0 +1,13 @@
+---
+- name: Configure WAN Gateway
+  pfsensible.core.pfsense_gateway:
+    name: WANGW
+    interface: wan
+    gateway: "{{ pfsense_interfaces.wan.gateway }}"
+    ipprotocol: inet
+    state: present
+
+- name: Set Default Gateway
+  pfsensible.core.pfsense_default_gateway:
+    gateway: WANGW
+    ipprotocol: inet

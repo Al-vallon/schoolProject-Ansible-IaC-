@@ -1,0 +1,4 @@
+---
+# variables specific to the first firewall
+pfsense_wan_ip: "{{ pfsense_vm1_wan_ip }}"
+pfsense_wan_gateway: "{{ pfsense_vm1_wan_gateway }}"

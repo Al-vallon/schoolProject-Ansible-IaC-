@@ -1,0 +1,88 @@
+---
+
+## Create firewall rules in this order before applying
+
+- name: Initialize aggregated rules list
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: []
+
+- name: Build WAN admin rules for all whitelisted IPs
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: >-
+      {{ pfsense_all_fw_rules + [{
+        'name':        item.0.descr ~ ' from ' ~ item.1.key,
+        'interface':   'wan',
+        'action':      'pass',
+        'protocol':    item.0.protocol,
+        'source':      item.1.value,
+        'destination': item.0.destination,
+        'state':       'present'
+      }] }}
+  loop: "{{ pfsense_firewall.wan_admin_rules | product(whitelisted_ips | dict2items) | list }}"
+  loop_control:
+    label: "{{ item.0.descr }} from {{ item.1.key }}"
+
+
+- name: Add static WAN rules to aggregate list
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: >-
+      {{ pfsense_all_fw_rules + [{
+        'name':             item.descr,
+        'interface':        item.interface,
+        'action':           item.action,
+        'protocol':         item.protocol | default(omit),
+        'ipprotocol':       item.ipprotocol | default('inet'),
+        'source':           item.source,
+        'destination':      item.destination,
+        'destination_port': item.destination_port | default(omit),
+        'state':            'present'
+      }] }}
+  loop: "{{ pfsense_firewall.wan_rules }}"
+  loop_control:
+    label: "{{ item.descr }}"
+
+
+- name: Add LAN rules to aggregate list
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: >-
+      {{ pfsense_all_fw_rules + [{
+        'name':        item.descr,
+        'interface':   item.interface,
+        'action':      item.action,
+        'protocol':    item.protocol | default(omit),
+        'ipprotocol':  item.ipprotocol | default('inet'),
+        'source':      item.source,
+        'destination': item.destination,
+        'state':       'present'
+      }] }}
+  loop: "{{ pfsense_firewall.lan_rules }}"
+  loop_control:
+    label: "{{ item.descr }}"
+
+
+- name: Add VLAN rules to aggregate list
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: >-
+      {{ pfsense_all_fw_rules + [{
+        'name':        item.descr,
+        'interface':   item.interface,
+        'action':      item.action,
+        'protocol':    item.protocol | default(omit),
+        'ipprotocol':  item.ipprotocol | default('inet'),
+        'source':      item.source,
+        'destination': item.destination,
+        'after':       item.after | default(omit),
+        'before':      item.before | default(omit),
+        'state':       'present'
+      }] }}
+  loop: "{{ pfsense_firewall.vlan_rules }}"
+  loop_control:
+    label: "{{ item.descr }}"
+
+
+## Apply rules
+
+- name: Aggregate firewall rules (purge undeclared)
+  pfsensible.core.pfsense_aggregate:
+    purge_rules: true
+    aggregated_rules: "{{ pfsense_all_fw_rules }}"

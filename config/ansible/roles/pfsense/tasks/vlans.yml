@@ -1,0 +1,10 @@
+---
+- name: Create VLANs
+  pfsensible.core.pfsense_vlan:
+    vlan_id: "{{ item.value.vlan_id }}"
+    interface: "{{ item.value.parent }}"
+    descr: "{{ item.value.descr }}"
+    state: present
+  loop: "{{ pfsense_vlans | dict2items }}"
+  loop_control:
+    label: "VLAN {{ item.value.vlan_id }} ({{ item.key }})"

@@ -3,6 +3,7 @@
 As a technological project, some concepts might be specific.
 This document aims to list those.
 
+## Terms
 
 | Term | Description |
 | ---- | ----------- |
@@ -11,14 +12,17 @@ This document aims to list those.
 | Vault  | Secure secret location |
 | Jump Box  | Secure Software element onboarding external accesses to control access into LAN |
 
+## Synonyms and lookup table
 
 | Term | Synonym |
 | ---- | ------- |
 
 
+## Acronyms
 
-| Accronym | Terms | Description |
+
+| Acronym  | Terms | Description |
 | -------- | ----- | ----------- |
-
+| IaC      | Infrastructure as Code | Services and infrastructure configuration |
 
 
