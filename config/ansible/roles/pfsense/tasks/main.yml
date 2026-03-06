@@ -7,6 +7,10 @@
   ansible.builtin.import_tasks: system.yml
   tags: [pfsense, pfsense-system]
 
+- name: Configure DNS Resolver
+  ansible.builtin.import_tasks: dns_resolver.yml
+  tags: [pfsense, pfsense-dns-resolver]
+
 - name: Configure VLANs
   ansible.builtin.import_tasks: vlans.yml
   tags: [pfsense, pfsense-vlans]

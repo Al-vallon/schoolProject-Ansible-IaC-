@@ -1,0 +1,5 @@
+---
+- name: Configure DNS Resolver with host overrides
+  pfsensible.core.pfsense_dns_resolver:
+    state: present
+    hosts: "{{ pfsense_dns_resolver.hosts }}"
