@@ -21,6 +21,11 @@ pfsense_vm001_wan_ip: 5.39.122.41
 pfsense_vm1_wan_gateway: 5.196.51.1
 pfsense_vm001_wan_gateway: 5.39.122.1
 
+# Subnets
+pfsense_vm1_masked_lan_root: 10.1
+pfsense_vm001_masked_lan_root: 10.2
+
+
 # Vault defaults
 vault_version: "1.15.4"
 vault_port: 8200

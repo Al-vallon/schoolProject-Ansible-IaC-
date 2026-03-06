@@ -23,25 +23,25 @@ pfsense_vlans:
     vlan_id: 98
     descr: SECURITY
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.10.1
+    ip: "{{ pfsense_masked_lan_root }}.10.1"
     subnet: 24
     hosts:
-      - "{{ pfsense_hosts.vm1_lan_ip }}"
+      - "{{ pfsense_static_hosts.vm1_lan_ip }}"
 
   management:
     vlan_id: 99
     descr: MANAGEMENT
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.20.1
+    ip: "{{ pfsense_masked_lan_root }}.20.1"
     subnet: 24
     hosts:
-      - "{{ pfsense_hosts.vm2_lan_ip }}"
+      - "{{ pfsense_static_hosts.vm2_lan_ip }}"
 
   user:
     vlan_id: 10
     descr: USER
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.30.1
+    ip: "{{ pfsense_masked_lan_root }}.30.1"
     subnet: 24
     hosts: []
 
@@ -49,20 +49,49 @@ pfsense_vlans:
     vlan_id: 200
     descr: GUEST
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: 192.168.40.1
+    ip: "{{ pfsense_masked_lan_root }}.40.1"
     subnet: 24
     hosts: []
 
 pfsense_dhcp:
   lan:
     interface: lan
-    range_from: 192.168.0.10
-    range_to: 192.168.0.50
+    range_from: 192.168.0.100
+    range_to: 192.168.0.200
+  security:
+    interface: security
+    range_from: "{{ pfsense_masked_lan_root }}.10.100"
+    range_to: "{{ pfsense_masked_lan_root }}.10.200"
+  management:
+    interface: management
+    range_from: "{{ pfsense_masked_lan_root }}.20.100"
+    range_to: "{{ pfsense_masked_lan_root }}.20.200"
+  user:
+    interface: user
+    range_from: "{{ pfsense_masked_lan_root }}.30.100"
+    range_to: "{{ pfsense_masked_lan_root }}.30.200"
+  guest:
+    interface: guest
+    range_from: "{{ pfsense_masked_lan_root }}.40.100"
+    range_to: "{{ pfsense_masked_lan_root }}.40.200"
 
-# temp ips for ssh access to vms
-pfsense_hosts:
-  vm1_lan_ip: 192.168.0.10
-  vm2_lan_ip: 192.168.0.11
+pfsense_dhcp_static_mappings:
+  - name: vm1
+    macaddr: "{{ vm1_mac_address }}"
+    ipaddr: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+    netif: lan # TODO: change this to security when VLAN are working
+    descr: "VM1 in Security VLAN"
+
+  - name: vm2
+    macaddr: "{{ vm2_mac_address }}"
+    ipaddr: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+    netif: lan # TODO: change this to management when VLAN are working
+    descr: "VM2 in Management VLAN"
+
+pfsense_static_hosts:
+  # TODO: When VLAN is active, change this to "{{ pfsense_masked_lan_root }}.<VLAN ID>.<ip last octet>"
+  vm1_lan_ip: "192.168.0.100"
+  vm2_lan_ip: "192.168.0.101"
 
 pfsense_nat:
   rules:
@@ -71,14 +100,14 @@ pfsense_nat:
       protocol: tcp
       source: any
       destination: (self):2222
-      target: "{{ pfsense_hosts.vm1_lan_ip }}:22"
+      target: "{{ pfsense_static_hosts.vm1_lan_ip }}:22"
 
     - descr: "SSH from local vm2"
       interface: wan
       protocol: tcp
       source: any
       destination: (self):2223
-      target: "{{ pfsense_hosts.vm2_lan_ip }}:22"
+      target: "{{ pfsense_static_hosts.vm2_lan_ip }}:22"
 
 
 pfsense_firewall:
@@ -98,11 +127,11 @@ pfsense_firewall:
 
     - descr: "SSH to vm1"
       protocol: tcp
-      destination: "{{ pfsense_hosts.vm1_lan_ip }}:22"
+      destination: "{{ pfsense_static_hosts.vm1_lan_ip }}:22"
 
     - descr: "SSH to vm2"
       protocol: tcp
-      destination: "{{ pfsense_hosts.vm2_lan_ip }}:22"
+      destination: "{{ pfsense_static_hosts.vm2_lan_ip }}:22"
 
   # Static WAN rules
   wan_rules: []
@@ -150,7 +179,7 @@ pfsense_firewall:
       interface: user
       action: pass
       source: NET:USER
-      destination: wan
+      destination: IP:WAN
 
     - descr: "USER allow intra-VLAN"
       interface: user
@@ -169,7 +198,7 @@ pfsense_firewall:
       interface: guest
       action: pass
       source: NET:GUEST
-      destination: wan
+      destination: IP:WAN
 
     - descr: "GUEST block all"
       interface: guest

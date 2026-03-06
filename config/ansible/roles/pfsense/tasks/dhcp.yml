@@ -1,8 +1,23 @@
 ---
-- name: Configure DHCP Server On LAN
+- name: Configure DHCP servers
   pfsensible.core.pfsense_dhcp_server:
-    interface: "{{ pfsense_dhcp.lan.interface }}"
+    interface: "{{ item.value.interface }}"
     enable: true
-    range_from: "{{ pfsense_dhcp.lan.range_from }}"
-    range_to: "{{ pfsense_dhcp.lan.range_to }}"
+    range_from: "{{ item.value.range_from }}"
+    range_to: "{{ item.value.range_to }}"
     state: present
+  loop: "{{ pfsense_dhcp | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Configure DHCP static mappings
+  pfsensible.core.pfsense_dhcp_static:
+    name: "{{ item.name }}"
+    macaddr: "{{ item.macaddr }}"
+    ipaddr: "{{ item.ipaddr }}"
+    netif: "{{ item.netif }}"
+    descr: "{{ item.descr | default(omit) }}"
+    state: present
+  loop: "{{ pfsense_dhcp_static_mappings }}"
+  loop_control:
+    label: "{{ item.name }}"
