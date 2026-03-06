@@ -1,12 +1,7 @@
-# Présentation des logiciels et gestion Kubernetes
-
-Ce document présente les principaux outils utilisés dans l’infrastructure, ainsi que leur gestion possible via Kubernetes pour l’automatisation, la haute disponibilité et la centralisation du déploiement.
-
+# Software Overview
+This document presents the main tools used for infrastructure, high availability, and centralized deployment.
 ---
-
-
-## Sommaire
-
+## Contents
 - [Ansible](#ansible)
 - [pfSense](#pfsense)
 - [WireGuard](#wireguard)
@@ -16,215 +11,139 @@ Ce document présente les principaux outils utilisés dans l’infrastructure, a
 - [Vault](#vault)
 - [Kibana](#kibana)
 - [Elastic](#elastic)
-- [DNSmasq](#dnsmasq)
-
+  
 ---
 
 ## Ansible
-
-**Ansible** est un outil open source d'automatisation informatique. Il permet de gérer la configuration, le déploiement d'applications et l'orchestration de tâches sur un grand nombre de serveurs.
-
-### Principales caractéristiques
-
-- **Sans agent** : Ansible ne nécessite pas d'installation de logiciel sur les machines gérées, il utilise SSH.
-- **Déclaratif** : Les tâches sont décrites dans des fichiers YAML appelés *playbooks*.
-- **Idempotent** : Les actions sont répétables sans effet de bord.
-- **Extensible** : De nombreux modules permettent de gérer divers systèmes et applications.
-
-### Cas d'utilisation
-
-- Déploiement d'applications
-- Gestion de configuration système
-- Orchestration de tâches complexes
-- Automatisation de tâches répétitives
-
+**Ansible** is an open-source IT automation tool. It allows you to manage configuration, application deployment, and task orchestration across a large number of servers.
+### Key features
+- **Agentless**: Ansible does not require any software to be installed on managed machines, it uses SSH.
+- **Declarative**: Tasks are described in YAML files called *playbooks*.
+- **Idempotent**: Actions can be repeated without side effects.
+- **Extensible**: Many modules allow you to manage various systems and applications.
+### Use cases
+- Application deployment
+- System configuration management
+- Orchestration of complex tasks
+- Automation of repetitive tasks
+  
 ---
 
 ## pfSense
-
-**pfSense** est une distribution open source basée sur FreeBSD, spécialisée dans les fonctions de pare-feu et de routeur. Elle offre une interface web intuitive pour la gestion et la configuration du réseau.
-
-### Principales caractéristiques
-
-- **Pare-feu avancé** : Filtrage du trafic réseau avec des règles personnalisées.
-- **VPN intégré** : Support de plusieurs protocoles VPN (OpenVPN, IPsec, WireGuard).
-- **Haute disponibilité** : Fonctionnalités de redondance et de basculement.
-- **Extensible** : Installation de nombreux paquets additionnels pour ajouter des fonctionnalités.
-- **Déploiement Kubernetes** : pfSense peut être intégré dans des environnements virtualisés ou orchestré via Kubernetes (VM ou conteneur) pour la haute disponibilité réseau.
-
-### Cas d'utilisation
-
-- Sécurisation de réseaux d'entreprise ou domestiques
-- Mise en place de VPN pour accès distant sécurisé
-- Gestion de la répartition de charge et du multi-WAN
-- Surveillance et analyse du trafic réseau
-
+**pfSense** is an open-source distribution based on FreeBSD, specialized in firewall and router functions. It provides an intuitive web interface for network management and configuration.
+### Key features
+- **Advanced firewall**: Network traffic filtering with custom rules.
+- **Built-in VPN**: Support for multiple VPN protocols (OpenVPN, IPsec, WireGuard).
+- **High availability**: Redundancy and failover capabilities.
+- **Extensible**: Installation of many additional packages to add features.
+### Use cases
+- Securing enterprise or home networks
+- Setting up VPNs for secure remote access
+- Managing load balancing and multi-WAN
+- Monitoring and analyzing network traffic
+  
 ---
 
 ## WireGuard
-
-**WireGuard** est un protocole VPN moderne, open source, conçu pour être simple, rapide et sécurisé. Il s'intègre facilement dans de nombreux systèmes d'exploitation et offre une configuration minimaliste.
-
-### Principales caractéristiques
-
-- **Performance élevée** : Chiffrement rapide et faible latence.
-- **Simplicité** : Configuration facile avec peu de paramètres.
-- **Sécurité** : Utilisation de protocoles cryptographiques modernes.
-- **Portabilité** : Disponible sur de nombreuses plateformes (Linux, Windows, macOS, mobiles).
-- **Déploiement Kubernetes** : WireGuard peut être déployé dans des pods Kubernetes pour fournir des connexions VPN sécurisées entre différents environnements ou utilisateurs.
-
-### Cas d'utilisation
-
-- Connexions VPN sécurisées entre sites ou utilisateurs
-- Accès distant aux réseaux privés
-- Remplacement de solutions VPN traditionnelles plus complexes
-
+**WireGuard** is a modern, open-source VPN protocol designed to be simple, fast, and secure. It easily integrates into many operating systems and offers minimalist configuration.
+### Key features
+- **High performance**: Fast encryption and low latency.
+- **Simplicity**: Easy configuration with few parameters.
+- **Security**: Use of modern cryptographic protocols.
+- **Portability**: Available on many platforms (Linux, Windows, macOS, mobile).
+### Use cases
+- Secure VPN connections between sites or users
+- Remote access to private networks
+- Replacement for more complex traditional VPN solutions
+  
 ---
 
 ## Bastion
-
-**Bastion** est une solution open source permettant de sécuriser et contrôler les accès SSH aux serveurs. Il centralise les connexions, trace les actions et simplifie la gestion des droits d'accès.
-
-### Principales caractéristiques
-
-- **Contrôle d'accès** : Gestion fine des utilisateurs et des permissions.
-- **Audit** : Journalisation complète des sessions et des commandes.
-- **Centralisation** : Point d'entrée unique pour les connexions SSH.
-- **Sécurité** : Isolation des accès et réduction des risques.
-- **Déploiement Kubernetes** : Bastion peut être déployé comme service centralisé dans un cluster Kubernetes pour sécuriser et tracer tous les accès SSH aux ressources du cluster ou du réseau.
-
-### Cas d'utilisation
-
-- Sécurisation des accès administratifs aux serveurs
-- Traçabilité des actions des utilisateurs
-- Gestion centralisée des droits SSH
-- Conformité réglementaire et audits
-
+**Bastion** is an open-source solution for securing and controlling SSH access to servers. It centralizes connections, tracks actions, and simplifies access-rights management.
+### Key features
+- **Access control**: Fine-grained management of users and permissions.
+- **Audit**: Comprehensive logging of sessions and commands.
+- **Centralization**: Single entry point for SSH connections.
+- **Security**: Isolation of access and risk reduction.
+### Use cases
+- Securing administrative access to servers
+- Traceability of user actions
+- Centralized management of SSH rights
+- Regulatory compliance and audits
+  
 ---
 
 ## Filebeat
-
-**Filebeat** est un agent léger développé par Elastic pour collecter et transférer des fichiers de logs vers des systèmes d'analyse comme Elasticsearch ou Logstash.
-
-### Principales caractéristiques
-
-- **Léger** : Consomme peu de ressources système.
-- **Flexible** : Support de nombreux formats de logs.
-- **Intégration** : Compatible avec la suite Elastic.
-- **Fiable** : Gestion des interruptions et reprise automatique.
-- **Déploiement Kubernetes** : Filebeat s'installe comme DaemonSet pour collecter automatiquement les logs de tous les pods et nœuds du cluster Kubernetes.
-
-### Cas d'utilisation
-
-- Collecte de logs applicatifs ou système
-- Centralisation des journaux pour analyse
-- Prétraitement et filtrage des logs
-- Surveillance en temps réel
-
+**Filebeat** is a lightweight agent developed by Elastic to collect and forward log files to analysis systems such as Elasticsearch or Logstash.
+### Key features
+- **Lightweight**: Uses few system resources.
+- **Flexible**: Supports many log formats.
+- **Integration**: Compatible with the Elastic stack.
+- **Reliable**: Handles interruptions and resumes automatically.
+### Use cases
+- Collection of application or system logs
+- Centralization of logs for analysis
+- Preprocessing and filtering of logs
+- Real-time monitoring
+  
 ---
 
 ## NetBox
-
-**NetBox** est une application open source de gestion d’infrastructure réseau (IPAM/DCIM). Elle permet de documenter et visualiser les équipements, adresses IP et connexions.
-
-### Principales caractéristiques
-
-- **Gestion IPAM** : Suivi des plages d’adresses IP et des allocations.
-- **DCIM** : Documentation des équipements et racks.
-- **API** : Automatisation et intégration avec d’autres outils.
-- **Interface web** : Visualisation et édition conviviale.
-- **Déploiement Kubernetes** : NetBox peut être déployé comme service web dans un cluster Kubernetes pour une gestion centralisée et hautement disponible de l’infrastructure réseau.
-
-### Cas d'utilisation
-
-- Documentation de l’infrastructure réseau
-- Gestion des adresses IP et VLAN
-- Suivi des équipements et connexions physiques
-- Automatisation des tâches réseau
-
+**NetBox** is an open-source network infrastructure management application (IPAM/DCIM). It allows you to document and visualize devices, IP addresses, and connections.
+### Key features
+- **IPAM management**: Tracking IP address ranges and allocations.
+- **DCIM**: Documentation of devices and racks.
+- **API**: Automation and integration with other tools.
+- **Web interface**: User-friendly visualization and editing.
+### Use cases
+- Documentation of the network infrastructure
+- Management of IP addresses and VLANs
+- Tracking of devices and physical connections
+- Automation of network tasks
+  
 ---
 
 ## Vault
-
-**Vault** est une solution open source de gestion des secrets développée par HashiCorp. Elle permet de stocker, contrôler et accéder de façon sécurisée à des informations sensibles.
-
-### Principales caractéristiques
-
-- **Stockage sécurisé** : Chiffrement des secrets au repos.
-- **Contrôle d’accès** : Gestion fine des permissions.
-- **Rotation automatique** : Mise à jour régulière des secrets.
-- **API** : Intégration avec des applications et workflows.
-- **Déploiement Kubernetes** : Vault s’intègre nativement à Kubernetes pour la gestion centralisée et sécurisée des secrets des applications du cluster.
-
-### Cas d'utilisation
-
-- Stockage de mots de passe, clés API et certificats
-- Gestion centralisée des secrets pour applications
-- Rotation et révocation des accès sensibles
-- Conformité et audit de sécurité
-
+**Vault** is an open-source secrets management solution developed by HashiCorp. It allows you to securely store, control, and access sensitive information.
+### Key features
+- **Secure storage**: Encryption of secrets at rest.
+- **Access control**: Fine-grained permission management.
+- **Automatic rotation**: Regular secret updates.
+- **API**: Integration with applications and workflows.
+### Use cases
+- Storing passwords, API keys, and certificates
+- Centralized secrets management for applications
+- Rotation and revocation of sensitive access
+- Security compliance and auditing
+  
 ---
 
 ## Kibana
-
-**Kibana** est une interface web open source pour visualiser et explorer les données stockées dans Elasticsearch. Elle permet de créer des tableaux de bord et des graphiques interactifs.
-
-### Principales caractéristiques
-
-- **Visualisation** : Création de graphiques, cartes et tableaux de bord.
-- **Exploration** : Recherche et filtrage des données en temps réel.
-- **Intégration** : Compatible avec la suite Elastic.
-- **Personnalisation** : Adaptation des visualisations selon les besoins.
-- **Déploiement Kubernetes** : Kibana peut être déployé dans le cluster pour visualiser les logs et métriques de toutes les applications et services Kubernetes.
-
-### Cas d'utilisation
-
-- Analyse de logs et monitoring
-- Création de tableaux de bord pour la supervision
-- Exploration des données métiers
-- Reporting et alertes personnalisées
-
----
-
-
-## DNSmasq
-
-**DNSmasq** est un logiciel léger fournissant des services de DNS, DHCP, TFTP et PXE pour les petits réseaux. Il est particulièrement adapté pour la gestion locale des noms de domaine et l’attribution dynamique d’adresses IP.
-
-### Principales caractéristiques
-
-- **Serveur DNS local** : Résolution rapide des noms de domaine pour le réseau interne.
-- **DHCP intégré** : Attribution automatique d’adresses IP aux clients du réseau.
-- **Léger et rapide** : Faible consommation de ressources, idéal pour les environnements virtualisés ou embarqués.
-- **Configuration simple** : Fichiers de configuration clairs et faciles à adapter.
-- **Déploiement Kubernetes** : DNSmasq peut être déployé comme pod ou service dans un cluster Kubernetes pour fournir des services DNS/DHCP locaux aux applications ou environnements de test.
-
-### Cas d'utilisation
-
-- Fournir un service DNS/DHCP pour un cluster Kubernetes ou un laboratoire de test
-- Accélérer la résolution des noms internes
-- Gérer dynamiquement les adresses IP dans des environnements virtualisés
-- Simplifier le boot réseau (PXE/TFTP)
-
+**Kibana** is an open-source web interface for visualizing and exploring data stored in Elasticsearch. It allows you to create dashboards and interactive charts.
+### Key features
+- **Visualization**: Creation of charts, maps, and dashboards.
+- **Exploration**: Real-time search and filtering of data.
+- **Integration**: Compatible with the Elastic stack.
+- **Customization**: Tailored visualizations to match requirements.
+### Use cases
+- Log analysis and monitoring
+- Creating dashboards for observability
+- Exploration of business data
+- Reporting and custom alerts
+  
 ---
 
 ## Elastic
-
-**Elastic** (Elasticsearch) est un moteur de recherche distribué et d’analyse de données.
-
-### Principales caractéristiques
-- **Moteur de recherche distribué** : Indexation et recherche rapide de grandes quantités de données.
-- **Scalabilité** : Ajout facile de nœuds pour gérer la montée en charge.
-- **Analyse en temps réel** : Agrégation et traitement des données à la volée.
-- **Intégration** : Fonctionne avec de nombreux outils (Kibana, Logstash, Filebeat).
-- **Déploiement Kubernetes** : Elastic s’installe comme StatefulSet pour fournir un moteur de recherche et d’analyse hautement disponible dans le cluster.
-
-### Cas d'utilisation
-
-- Indexation et recherche de logs ou documents
-- Analyse de données volumineuses (Big Data)
-- Monitoring et alerting en temps réel
-- Support de moteurs de recherche pour applications web
-
+**Elastic** (Elasticsearch) is a distributed search and data analytics engine.
+### Key features
+- **Distributed search engine**: Fast indexing and searching of large volumes of data.
+- **Scalability**: Easily add nodes to handle increased load.
+- **Real-time analytics**: On-the-fly aggregation and processing of data.
+- **Integration**: Works with many tools (Kibana, Logstash, Filebeat).
+### Use cases
+- Indexing and searching logs or documents
+- Analysis of large-scale data (Big Data)
+- Real-time monitoring and alerting
+- Powering search engines for web applications
+  
 ---
-
