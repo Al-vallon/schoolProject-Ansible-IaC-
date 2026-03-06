@@ -1,10 +1,22 @@
 ---
-- name: Create VLANs
-  pfsensible.core.pfsense_vlan:
-    vlan_id: "{{ item.value.vlan_id }}"
-    interface: "{{ item.value.parent }}"
-    descr: "{{ item.value.descr }}"
-    state: present
+- name: Initialize VLAN aggregate list
+  ansible.builtin.set_fact:
+    pfsense_all_vlans: []
+
+- name: Build VLAN aggregate entries
+  ansible.builtin.set_fact:
+    pfsense_all_vlans: >-
+      {{ pfsense_all_vlans + [{
+        'vlan_id':   item.value.vlan_id,
+        'interface': item.value.parent,
+        'descr':     item.value.descr,
+        'state':     'present'
+      }] }}
   loop: "{{ pfsense_vlans | dict2items }}"
   loop_control:
     label: "VLAN {{ item.value.vlan_id }} ({{ item.key }})"
+
+- name: Aggregate VLANs (purge undeclared)
+  pfsensible.core.pfsense_aggregate:
+    purge_vlans: true
+    aggregated_vlans: "{{ pfsense_all_vlans }}"

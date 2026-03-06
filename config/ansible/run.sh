@@ -6,7 +6,7 @@ cd "$SCRIPT_DIR"
 
 KEY_PATH="${ANSIBLE_SSH_KEY:-$HOME/.ssh/id_ed25519_epitech_tnsa810}"
 
-# Always start an isolated temporary SSH agent (never touches your existing one)
+# Always start an isolated temporary SSH agent
 eval "$(ssh-agent -s)" > /dev/null
 
 cleanup() {
