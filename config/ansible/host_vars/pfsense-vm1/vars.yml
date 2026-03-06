@@ -7,3 +7,26 @@ pfsense_masked_lan_root: "{{ pfsense_vm1_masked_lan_root }}"
 # Mac addresses for machines we want to assign static DHCP leases to
 vm1_mac_address: BC:24:11:7D:B9:1F
 vm2_mac_address: BC:24:11:7B:55:DE
+
+# PFSense Specifics
+pfsense_dns_resolver:
+  hosts:
+    - host: netbox
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      descr: "Netbox host override"
+
+    - host: vault
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      descr: "Vault host override"
+
+    - host: filebeat
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      descr: "Filebeat host override"
+
+    - host: bastion
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      descr: "Bastion host override"
