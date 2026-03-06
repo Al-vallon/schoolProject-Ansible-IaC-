@@ -17,7 +17,6 @@ Ce document présente les principaux outils utilisés dans l’infrastructure, a
 - [Kibana](#kibana)
 - [Elastic](#elastic)
 - [DNSmasq](#dnsmasq)
-- [Kubernetes](#kubernetes)
 
 ---
 
@@ -31,7 +30,6 @@ Ce document présente les principaux outils utilisés dans l’infrastructure, a
 - **Déclaratif** : Les tâches sont décrites dans des fichiers YAML appelés *playbooks*.
 - **Idempotent** : Les actions sont répétables sans effet de bord.
 - **Extensible** : De nombreux modules permettent de gérer divers systèmes et applications.
-- **Déploiement Kubernetes** : Ansible Tower/AWX peut être déployé dans un cluster Kubernetes pour automatiser la configuration d'autres services du cluster.
 
 ### Cas d'utilisation
 
@@ -39,7 +37,6 @@ Ce document présente les principaux outils utilisés dans l’infrastructure, a
 - Gestion de configuration système
 - Orchestration de tâches complexes
 - Automatisation de tâches répétitives
-- Automatisation de la gestion d'infrastructure Kubernetes
 
 ---
 
@@ -228,28 +225,6 @@ Ce document présente les principaux outils utilisés dans l’infrastructure, a
 - Analyse de données volumineuses (Big Data)
 - Monitoring et alerting en temps réel
 - Support de moteurs de recherche pour applications web
-
----
-
-## Kubernetes
-
-**Kubernetes** est la plateforme centrale d’orchestration de conteneurs permettant d’automatiser le déploiement, la gestion et la mise à l’échelle de tous les outils précédemment cités.
-
-### Principales caractéristiques
-
-- **Orchestration** : Gestion automatisée du cycle de vie des conteneurs.
-- **Scalabilité** : Mise à l’échelle dynamique des applications selon la charge.
-- **Haute disponibilité** : Répartition de la charge et tolérance aux pannes.
-- **Extensible** : Large écosystème d’extensions et d’outils.
-
-### Cas d'utilisation
-
-- Déploiement d’applications conteneurisées (microservices)
-- Gestion centralisée de services réseau comme pfSense, WireGuard et Bastion via des conteneurs
-- Automatisation de la haute disponibilité et de la reprise après incident
-- Intégration avec des solutions de sécurité et de monitoring
-
-Kubernetes permet de déployer, gérer et superviser tous les services de l’infrastructure dans des environnements virtualisés ou cloud, facilitant leur administration et leur montée en charge.
 
 ---
 
