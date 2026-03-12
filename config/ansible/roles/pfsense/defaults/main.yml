@@ -1,3 +1,10 @@
+# Aliases
+pfsense_aliases:
+  - name: private_networks
+    type: network
+    address: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+    descr: "Private Networks"
+
 # System
 pfsense_system:
   hostname: pfSense
@@ -19,20 +26,29 @@ pfsense_interfaces:
 # Each VLAN is created on the LAN parent, then assigned a pfSense
 # interface with a gateway IP of <subnet>.1/24.
 pfsense_vlans:
-  security:
+  critical:
     vlan_id: 98
-    descr: SECURITY
+    descr: CRITICAL
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.10.1"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.1"
     subnet: 24
     hosts:
       - "{{ pfsense_static_hosts.vm1_lan_ip }}"
 
-  management:
+  bastion:
     vlan_id: 99
+    descr: BASTION
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.1"
+    subnet: 24
+    hosts:
+      - "{{ pfsense_static_hosts.vm2_lan_ip }}"
+
+  management:
+    vlan_id: 20
     descr: MANAGEMENT
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.20.1"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.1"
     subnet: 24
     hosts:
       - "{{ pfsense_static_hosts.vm2_lan_ip }}"
@@ -41,7 +57,7 @@ pfsense_vlans:
     vlan_id: 10
     descr: USER
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.30.1"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.1"
     subnet: 24
     hosts: []
 
@@ -49,7 +65,7 @@ pfsense_vlans:
     vlan_id: 200
     descr: GUEST
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.40.1"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.1"
     subnet: 24
     hosts: []
 
@@ -58,40 +74,44 @@ pfsense_dhcp:
     interface: lan
     range_from: 192.168.0.100
     range_to: 192.168.0.200
-  security:
-    interface: security
-    range_from: "{{ pfsense_masked_lan_root }}.10.100"
-    range_to: "{{ pfsense_masked_lan_root }}.10.200"
+  bastion:
+    interface: bastion
+    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
+    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.200"
+  critical:
+    interface: critical
+    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.200"
   management:
     interface: management
-    range_from: "{{ pfsense_masked_lan_root }}.20.100"
-    range_to: "{{ pfsense_masked_lan_root }}.20.200"
+    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
+    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.200"
   user:
     interface: user
-    range_from: "{{ pfsense_masked_lan_root }}.30.100"
-    range_to: "{{ pfsense_masked_lan_root }}.30.200"
+    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.100"
+    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.200"
   guest:
     interface: guest
-    range_from: "{{ pfsense_masked_lan_root }}.40.100"
-    range_to: "{{ pfsense_masked_lan_root }}.40.200"
+    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.100"
+    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.200"
 
 pfsense_dhcp_static_mappings:
   - name: vm1
     macaddr: "{{ vm1_mac_address }}"
     ipaddr: "{{ pfsense_static_hosts.vm1_lan_ip }}"
-    netif: lan # TODO: change this to security when VLAN are working
-    descr: "VM1 in Security VLAN"
+    netif: critical
+    descr: "VM1 in Critical VLAN"
 
   - name: vm2
     macaddr: "{{ vm2_mac_address }}"
     ipaddr: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-    netif: lan # TODO: change this to management when VLAN are working
+    netif: management
     descr: "VM2 in Management VLAN"
 
 pfsense_static_hosts:
   # TODO: When VLAN is active, change this to "{{ pfsense_masked_lan_root }}.<VLAN ID>.<ip last octet>"
-  vm1_lan_ip: "192.168.0.100"
-  vm2_lan_ip: "192.168.0.101"
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
 
 pfsense_dns_resolver:
   hosts: []
@@ -137,7 +157,12 @@ pfsense_firewall:
       destination: "{{ pfsense_static_hosts.vm2_lan_ip }}:22"
 
   # Static WAN rules
-  wan_rules: []
+  wan_rules:
+    - descr: "allow CRITICAL outbound internet"
+      interface: wan
+      action: pass
+      source: NET:CRITICAL
+      destination: any
 
 
   lan_rules:
@@ -145,7 +170,7 @@ pfsense_firewall:
       interface: lan
       action: pass
       source: NET:LAN
-      destination: IP:WAN
+      destination: "any"
 
     - descr: "block all"
       interface: lan
@@ -155,12 +180,62 @@ pfsense_firewall:
       before: bottom
 
   vlan_rules:
-    - descr: "SECURITY block all"
-      interface: security
+    # CRITICAL VLAN
+    - descr: "CRITICAL allow Firewall (for DHCP, DNS, etc.)"
+      interface: critical
+      action: pass
+      source: any
+      destination: (self)
+      after: top
+
+    - descr: "CRITICAL block private networks"
+      interface: critical
+      action: block
+      source: any
+      destination: private_networks
+
+    - descr: "CRITICAL allow outbound internet"
+      interface: critical
+      action: pass
+      source: any
+      destination: any
+      after: "CRITICAL block private networks"
+
+    - descr: "CRITICAL block all"
+      interface: critical
       action: block
       source: any
       destination: any
       before: bottom
+
+    # BASTION VLAN
+    - descr: "BASTION block all"
+      interface: bastion
+      action: block
+      source: any
+      destination: any
+      before: bottom
+
+    # MANAGEMENT VLAN
+    - descr: "MANAGEMENT allow Firewall (for DHCP, DNS, etc.)"
+      interface: management
+      action: pass
+      source: any
+      destination: (self)
+      after: top
+
+    - descr: "MANAGEMENT block private networks"
+      interface: management
+      action: block
+      source: any
+      destination: private_networks
+
+    - descr: "MANAGEMENT allow outbound internet"
+      interface: management
+      action: pass
+      source: any
+      destination: any
+      after: "MANAGEMENT block private networks"
 
     - descr: "MANAGEMENT block all"
       interface: management
@@ -169,17 +244,19 @@ pfsense_firewall:
       destination: any
       before: bottom
 
+    # USER VLAN
+    - descr: "USER block private networks"
+      interface: user
+      action: block
+      source: any
+      destination: private_networks
+
     - descr: "USER allow outbound internet"
       interface: user
       action: pass
-      source: NET:USER
-      destination: IP:WAN
-
-    - descr: "USER allow intra-VLAN"
-      interface: user
-      action: pass
-      source: NET:USER
-      destination: NET:USER
+      source: any
+      destination: any
+      after: "USER block private networks"
 
     - descr: "USER block all"
       interface: user
@@ -188,11 +265,19 @@ pfsense_firewall:
       destination: any
       before: bottom
 
+    # GUEST VLAN
+    - descr: "GUEST block private networks"
+      interface: guest
+      action: block
+      source: any
+      destination: private_networks
+
     - descr: "GUEST allow outbound internet"
       interface: guest
       action: pass
-      source: NET:GUEST
-      destination: IP:WAN
+      source: any
+      destination: any
+      after: "GUEST block private networks"
 
     - descr: "GUEST block all"
       interface: guest
