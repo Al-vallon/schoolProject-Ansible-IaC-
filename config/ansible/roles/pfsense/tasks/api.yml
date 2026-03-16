@@ -1,0 +1,110 @@
+---
+# Install pfSense REST API package (from GitHub) and generate an API key for NetBox
+#
+# The API key is created via the REST API itself using local auth (admin password).
+# Once generated, it is stored as a host fact for the netbox role to consume.
+
+- name: Get installed pfSense API package version
+  ansible.builtin.raw: >
+    pkg info pfSense-pkg-RESTAPI 2>/dev/null | head -1 || echo "NOT_INSTALLED"
+  register: pfsense_api_pkg_check
+  changed_when: false
+
+- name: Extract expected version from URL
+  ansible.builtin.set_fact:
+    pfsense_api_expected_pkg: "{{ pfsense_api_pkg_url | basename | regex_replace('\\.pkg$', '') }}"
+
+- name: Remove outdated pfSense API package
+  ansible.builtin.raw: >
+    pkg delete -y pfSense-pkg-RESTAPI
+  when:
+    - "'NOT_INSTALLED' not in pfsense_api_pkg_check.stdout"
+    - "pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout"
+  changed_when: true
+
+- name: Download pfSense API package
+  ansible.builtin.raw: >
+    fetch --no-verify-peer -o /tmp/pfSense-pkg-RESTAPI.pkg
+    "{{ pfsense_api_pkg_url }}"
+  register: pfsense_api_pkg_download
+  changed_when: pfsense_api_pkg_download.rc == 0
+  when: >
+    'NOT_INSTALLED' in pfsense_api_pkg_check.stdout or
+    pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout
+
+- name: Install pfSense API package
+  ansible.builtin.raw: >
+    pkg add /tmp/pfSense-pkg-RESTAPI.pkg
+  register: pfsense_api_pkg_install
+  changed_when: "'Extracting' in pfsense_api_pkg_install.stdout"
+  when: >
+    'NOT_INSTALLED' in pfsense_api_pkg_check.stdout or
+    pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout
+
+- name: Wait for pfSense API to be available
+  ansible.builtin.raw: >
+    for i in $(jot 30); do
+      echo | /usr/bin/nc -w5 127.0.0.1 443 2>/dev/null && exit 0;
+      sleep 5;
+    done;
+    exit 1
+  changed_when: false
+  failed_when: false
+  register: pfsense_api_wait
+
+- name: Verify pfSense API responded
+  ansible.builtin.fail:
+    msg: "pfSense API did not respond after 150 seconds"
+  when: pfsense_api_wait.rc != 0
+
+- name: Verify API key authentication is enabled
+  ansible.builtin.script:
+    cmd: pfsense_api_setup.py enable-keyauth "{{ pfsense_admin_password }}"
+    executable: /usr/local/bin/python3.11
+  register: pfsense_api_enable_keyauth
+  changed_when: false
+  failed_when: "'OK' not in pfsense_api_enable_keyauth.stdout"
+
+- name: Check if API key file already exists
+  ansible.builtin.raw: >
+    test -f /var/db/pfsense_api_key && cat /var/db/pfsense_api_key || echo "NOKEY"
+  register: pfsense_api_existing_key
+  changed_when: false
+
+- name: Validate existing API key
+  ansible.builtin.script:
+    cmd: pfsense_api_setup.py validate-key "{{ pfsense_api_existing_key.stdout | trim }}"
+    executable: /usr/local/bin/python3.11
+  register: pfsense_api_key_valid
+  changed_when: false
+  failed_when: false
+  when: pfsense_api_existing_key.stdout | trim != "NOKEY"
+
+- name: Remove invalid API key file
+  ansible.builtin.raw: rm -f /var/db/pfsense_api_key
+  when:
+    - pfsense_api_existing_key.stdout | trim != "NOKEY"
+    - "'VALID' not in (pfsense_api_key_valid.stdout | default(''))"
+  changed_when: true
+
+- name: Generate API key via pfSense REST API
+  ansible.builtin.script:
+    cmd: pfsense_api_setup.py generate-key "{{ pfsense_admin_password }}"
+    executable: /usr/local/bin/python3.11
+  register: pfsense_api_key_generated
+  when: >
+    pfsense_api_existing_key.stdout | trim == "NOKEY" or
+    'VALID' not in (pfsense_api_key_valid.stdout | default(''))
+  changed_when: pfsense_api_key_generated is not skipped
+
+- name: Set pfSense API key fact (newly generated)
+  ansible.builtin.set_fact:
+    pfsense_api_key: "{{ pfsense_api_key_generated.stdout | trim }}"
+  when: pfsense_api_key_generated is not skipped and pfsense_api_key_generated is succeeded
+
+- name: Set pfSense API key fact (existing valid)
+  ansible.builtin.set_fact:
+    pfsense_api_key: "{{ pfsense_api_existing_key.stdout | trim }}"
+  when:
+    - pfsense_api_existing_key.stdout | trim != "NOKEY"
+    - "'VALID' in (pfsense_api_key_valid.stdout | default(''))"
