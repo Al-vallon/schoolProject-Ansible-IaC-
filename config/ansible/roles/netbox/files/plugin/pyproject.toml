@@ -1,0 +1,5 @@
+[project]
+name = "netbox-pfsense-sync"
+version = "0.1.0"
+description = "NetBox plugin to sync live data from pfSense firewalls"
+requires-python = ">=3.10"
