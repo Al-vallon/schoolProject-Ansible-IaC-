@@ -1,0 +1,8 @@
+---
+# pfSense instances to sync into NetBox
+# Each entry is [name, host, api_key]
+# The api_keys are set_fact'd by the pfsense_api role on firewalls hosts
+# and accessed via hostvars
+pfsense_sync_instances:
+  - ["pfsense-vm1", "{{ pfsense_vm1_wan_ip }}", "{{ hostvars['pfsense-vm1']['pfsense_api_key'] | default(pfsense_vm1_api_key | default('')) }}"]
+  - ["pfsense-vm001", "{{ pfsense_vm001_wan_ip }}", "{{ hostvars['pfsense-vm001']['pfsense_api_key'] | default(pfsense_vm001_api_key | default('')) }}"]

@@ -3,12 +3,32 @@
 pfsense_wan_ip: "{{ pfsense_vm1_wan_ip }}"
 pfsense_wan_gateway: "{{ pfsense_vm1_wan_gateway }}"
 pfsense_masked_lan_root: "{{ pfsense_vm1_masked_lan_root }}"
+ansible_ssh_pass: "{{ pfsense_admin_password }}"
 
 # Mac addresses for machines we want to assign static DHCP leases to
 vm1_mac_address: BC:24:11:7D:B9:1F
 vm2_mac_address: BC:24:11:7B:55:DE
 
+
 # PFSense Specifics
+
+pfsense_dhcp_static_mappings:
+  - name: vm1
+    macaddr: "{{ vm1_mac_address }}"
+    ipaddr: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+    netif: bastion
+    descr: "VM1 in Bastion VLAN"
+
+  - name: vm2
+    macaddr: "{{ vm2_mac_address }}"
+    ipaddr: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+    netif: critical
+    descr: "VM2 in Critical VLAN"
+
+pfsense_static_hosts:
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+
 pfsense_dns_resolver:
   hosts:
     - host: netbox
