@@ -5,6 +5,11 @@ pfsense_aliases:
     address: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
     descr: "Private Networks"
 
+# pfSense API package URL
+# Find the right .pkg for your pfSense version at:
+# https://github.com/jaredhendrickson13/pfsense-api/releases
+pfsense_api_pkg_url: "https://github.com/jaredhendrickson13/pfsense-api/releases/latest/download/pfSense-2.8.1-pkg-RESTAPI.pkg"
+
 # System
 pfsense_system:
   hostname: pfSense
@@ -95,24 +100,6 @@ pfsense_dhcp:
     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.100"
     range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.200"
 
-pfsense_dhcp_static_mappings:
-  - name: vm1
-    macaddr: "{{ vm1_mac_address }}"
-    ipaddr: "{{ pfsense_static_hosts.vm1_lan_ip }}"
-    netif: critical
-    descr: "VM1 in Critical VLAN"
-
-  - name: vm2
-    macaddr: "{{ vm2_mac_address }}"
-    ipaddr: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-    netif: management
-    descr: "VM2 in Management VLAN"
-
-pfsense_static_hosts:
-  # TODO: When VLAN is active, change this to "{{ pfsense_masked_lan_root }}.<VLAN ID>.<ip last octet>"
-  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
-  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
-
 pfsense_dns_resolver:
   hosts: []
 
@@ -164,6 +151,17 @@ pfsense_firewall:
       source: NET:CRITICAL
       destination: any
 
+    - descr: "allow BASTION outbound internet"
+      interface: wan
+      action: pass
+      source: NET:BASTION
+      destination: any
+
+    - descr: "allow MANAGEMENT outbound internet"
+      interface: wan
+      action: pass
+      source: NET:MANAGEMENT
+      destination: any
 
   lan_rules:
     - descr: "allow outbound internet"
@@ -209,6 +207,26 @@ pfsense_firewall:
       before: bottom
 
     # BASTION VLAN
+    - descr: "BASTION allow Firewall (for DHCP, DNS, etc.)"
+      interface: bastion
+      action: pass
+      source: any
+      destination: (self)
+      after: top
+
+    - descr: "BASTION block private networks"
+      interface: bastion
+      action: block
+      source: any
+      destination: private_networks
+
+    - descr: "BASTION allow outbound internet"
+      interface: bastion
+      action: pass
+      source: any
+      destination: any
+      after: "BASTION block private networks"
+
     - descr: "BASTION block all"
       interface: bastion
       action: block
