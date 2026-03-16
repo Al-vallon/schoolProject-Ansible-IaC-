@@ -29,6 +29,17 @@ pfsense_vm001_masked_lan_root: 10.2
 # Vault defaults
 vault_version: "1.15.4"
 vault_port: 8200
+vault_host: "vault.arpa"
 vault_data_dir: "{{ services_base_dir }}/vault/data"
 vault_config_dir: "{{ services_base_dir }}/vault/config"
 vault_logs_dir: "{{ services_base_dir }}/vault/logs"
+
+# Netbox defaults
+netbox_version: "4.2"
+netbox_port: 8000
+netbox_base_dir: "{{ services_base_dir }}/netbox"
+netbox_postgres_version: "16"
+netbox_redis_version: "7"
+
+# pfSense sync plugin config
+pfsense_sync_interval: 300

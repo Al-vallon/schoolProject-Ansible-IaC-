@@ -1,0 +1,4 @@
+---
+# The pfSense firewall this host sits behind
+netbox_pfsense_host: pfsense-vm1
+netbox_pfsense_api_ip: "{{ pfsense_vm1_masked_lan_root }}.98.1"
