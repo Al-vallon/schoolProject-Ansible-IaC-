@@ -81,15 +81,17 @@ def validate_key(key):
         opener.open(req, timeout=10)
         print("VALID")
     except urllib.error.HTTPError as exc:
-        raise PfSenseAPIError("INVALID key") from exc
+        print(f"REJECTED ({exc.code})")
+        sys.exit(1)
 
 
 def generate_key(password):
     """Create a new API key via Basic auth and save it."""
     opener = _opener()
+    body = json.dumps({"descr": "NetBox sync"}).encode()
     req = urllib.request.Request(
         f"{API_URL}/auth/key/",
-        data=b"{}",
+        data=body,
         method="POST",
     )
     req.add_header("Content-Type", "application/json")
@@ -99,9 +101,10 @@ def generate_key(password):
     data = json.loads(resp.read())
     key = data["data"]["key"]
 
-    # TODO: verify if needed
     with open("/var/db/pfsense_api_key", "w") as f:
         f.write(key)
+
+    print(key)
 
 
 def main():

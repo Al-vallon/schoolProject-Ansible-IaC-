@@ -12,6 +12,7 @@ def run_sync(instance: dict) -> None:
     client = PfSenseClient(host=instance["host"], api_key=instance["api_key"])
 
     _ensure_site(instance["name"])
+    _sync_vlans(client, instance["name"])
     _sync_interfaces(client, instance["name"])
     _sync_dhcp_leases(client, instance["name"])
     _sync_arp_table(client, instance["name"])
@@ -52,11 +53,43 @@ def _ensure_device(site_name: str, device_name: str):
     return device
 
 
+def _sync_vlans(client, site_name: str) -> None:
+    """Sync pfSense VLANs into NetBox."""
+    from dcim.models import Site
+    from ipam.models import VLAN
+
+    site = Site.objects.get(name=site_name)
+
+    try:
+        vlans = client.get_vlans()
+    except Exception as exc:
+        logger.warning("Could not fetch VLANs from %s: %s", site_name, exc)
+        return
+
+    for vlan_data in vlans:
+        tag = vlan_data.get("tag")
+        descr = vlan_data.get("descr", "")
+
+        if not tag:
+            continue
+
+        vid = int(tag)
+        name = descr if descr else f"VLAN{vid}"
+
+        VLAN.objects.update_or_create(
+            vid=vid,
+            site=site,
+            defaults={"name": name, "status": "active"},
+        )
+
+
 def _sync_interfaces(client, site_name: str) -> None:
     """Sync pfSense interfaces into NetBox."""
-    from dcim.models import Interface
+    from dcim.models import Interface, Site
+    from ipam.models import VLAN
 
     device = _ensure_device(site_name, f"pfsense-{site_name}")
+    site = Site.objects.get(name=site_name)
 
     try:
         interfaces = client.get_interfaces()
@@ -66,10 +99,24 @@ def _sync_interfaces(client, site_name: str) -> None:
 
     for iface in interfaces:
         iface_name = iface.get("descr") or iface.get("if") or iface.get("name", "unknown")
+        phys_name = iface.get("if", "")
+
+        defaults = {"type": "other"}
+
+        # Link VLAN sub-interfaces (e.g. vtnet1.10) to their VLAN object
+        if "." in phys_name:
+            try:
+                vid = int(phys_name.rsplit(".", 1)[1])
+                vlan = VLAN.objects.get(vid=vid, site=site)
+                defaults["mode"] = "access"
+                defaults["untagged_vlan"] = vlan
+            except (ValueError, VLAN.DoesNotExist):
+                pass
+
         Interface.objects.update_or_create(
             device=device,
             name=iface_name,
-            defaults={"type": "other"},
+            defaults=defaults,
         )
 
 

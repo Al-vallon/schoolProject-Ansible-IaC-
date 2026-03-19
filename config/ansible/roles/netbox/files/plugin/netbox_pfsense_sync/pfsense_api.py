@@ -54,3 +54,8 @@ class PfSenseClient:
         """Return interface status."""
         data = self._request("/status/interfaces/")
         return data.get("data", [])
+
+    def get_vlans(self) -> list[dict]:
+        """Return VLAN configuration."""
+        data = self._request("/interface/vlans/")
+        return data.get("data", [])

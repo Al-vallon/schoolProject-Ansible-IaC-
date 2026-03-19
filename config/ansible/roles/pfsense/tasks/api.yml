@@ -97,14 +97,11 @@
     'VALID' not in (pfsense_api_key_valid.stdout | default(''))
   changed_when: pfsense_api_key_generated is not skipped
 
-- name: Set pfSense API key fact (newly generated)
-  ansible.builtin.set_fact:
-    pfsense_api_key: "{{ pfsense_api_key_generated.stdout | trim }}"
-  when: pfsense_api_key_generated is not skipped and pfsense_api_key_generated is succeeded
+- name: Read API key from file
+  ansible.builtin.raw: cat /var/db/pfsense_api_key
+  register: pfsense_api_key_file
+  changed_when: false
 
-- name: Set pfSense API key fact (existing valid)
+- name: Set pfSense API key fact
   ansible.builtin.set_fact:
-    pfsense_api_key: "{{ pfsense_api_existing_key.stdout | trim }}"
-  when:
-    - pfsense_api_existing_key.stdout | trim != "NOKEY"
-    - "'VALID' in (pfsense_api_key_valid.stdout | default(''))"
+    pfsense_api_key: "{{ pfsense_api_key_file.stdout | trim }}"
