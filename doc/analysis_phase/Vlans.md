@@ -1,5 +1,11 @@
 # VLAN SETUP
 
+This is the first defined VLAN segmentation.
+Unfortunately, as most of the project, this is not do-able.
+The reason ? Not enough VMs available. To see the final addressing plan,
+with a lot of tradeoffs we would not see in industrial infrastructure, see
+[VLANs specifications](../specifications/Vlans.md)
+
 ## Objectif
 
 Définir une architecture VLAN cohérente, simple et scalable pour :
@@ -37,7 +43,7 @@ L’architecture doit garantir :
 
 # 3. Justification
 
-## VLAN 10 – Users
+## VLAN 10 - Users
 
 Contient :
 - Postes employés
@@ -49,7 +55,7 @@ Les flux sont restreints vers :
 
 ---
 
-## VLAN 98 – Security
+## VLAN 98 - Security
 
 Contient :
 - Bastion
@@ -61,7 +67,7 @@ Objectif :
 
 ---
 
-## VLAN 99 – Management
+## VLAN 99 - Management
 
 Contient :
 - pfSense
@@ -75,7 +81,7 @@ Objectif :
 
 ---
 
-## VLAN 200 – Guest
+## VLAN 200 - Guest
 
 Réseau totalement isolé :
 
@@ -91,7 +97,7 @@ Le plan d’adressage est structuré selon le modèle :
 
 10.<SiteID>.<VLANID>.0/24
 
-## Site 1 – On-Prem
+## Site 1 - On-Prem
 
 | VLAN | Subnet |
 |------|--------|
@@ -100,7 +106,7 @@ Le plan d’adressage est structuré selon le modèle :
 | 99   | 10.1.99.0/24 |
 | 200  | 10.1.200.0/24 |
 
-## Site 2 – Remote
+## Site 2 - Remote
 
 | VLAN | Subnet |
 |------|--------|
@@ -109,7 +115,7 @@ Le plan d’adressage est structuré selon le modèle :
 | 99   | 10.2.99.0/24 |
 | 200  | 10.2.200.0/24 |
 
-## Site 3 – Futur
+## Site 3 - Futur
 
 | VLAN | Subnet |
 |------|--------|
@@ -117,3 +123,8 @@ Le plan d’adressage est structuré selon le modèle :
 | 98   | 10.3.98.0/24 |
 | 99   | 10.3.99.0/24 |
 | 200  | 10.3.200.0/24 |
+
+
+## LLD overview
+
+![LLD Network](./LLD-Network.drawio.svg)
