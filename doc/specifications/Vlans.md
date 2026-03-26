@@ -31,13 +31,13 @@ The architecture must ensure:
 
 # 2. VLAN Definition
 
-| VLAN ID | Name       | Role |
-|---------|------------|------|
-| 10      | Users      | Employee workstations + access to internal applications |
-| 20      | Management      | Employee workstations + access to internal applications |
-| 98      | Critical   | Security infrastructure |
-| 99      | Bastion | Administration infrastructure |
-| 200     | Guest      | Isolated visitor network |
+| VLAN ID | Name       | Role                                          |
+| ------- | ---------- | --------------------------------------------- |
+| 10      | Users      | Employee workstations + internal applications |
+| 20      | Management | Management applications                       |
+| 98      | Critical   | Security infrastructure                       |
+| 99      | Bastion    | Hold only the Bastion                         |
+| 200     | Guest      | Isolated visitor network                      |
 
 Here is a quick overview:
 
@@ -126,30 +126,32 @@ The addressing plan is structured using the model:
 
 ## Site 1 - On-Prem
 
-| VLAN | Subnet |
-|------|--------|
-| 10   | 10.1.10.0/24 |
-| 20   | 10.1.20.0/24 |
-| 98   | 10.1.98.0/24 |
-| 99   | 10.1.99.0/24 |
+| VLAN | Subnet        |
+| ---- | ------------- |
+| 10   | 10.1.10.0/24  |
+| 20   | 10.1.20.0/24  |
+| 98   | 10.1.98.0/24  |
+| 99   | 10.1.99.0/24  |
 | 200  | 10.1.200.0/24 |
 
 ## Site 2 - Remote
 
-| VLAN | Subnet |
-|------|--------|
-| 10   | 10.2.10.0/24 |
-| 20   | 10.2.20.0/24 |
-| 98   | 10.2.98.0/24 |
-| 99   | 10.2.99.0/24 |
+| VLAN | Subnet        |
+| ---- | ------------- |
+| 10   | 10.2.10.0/24  |
+| 20   | 10.2.20.0/24  |
+| 98   | 10.2.98.0/24  |
 | 200  | 10.2.200.0/24 |
+
+> No Bastion on others sites planed.
 
 ## Site 3 - Future
 
-| VLAN | Subnet |
-|------|--------|
-| 10   | 10.3.10.0/24 |
-| 20   | 10.3.20.0/24 |
-| 98   | 10.3.98.0/24 |
-| 99   | 10.3.99.0/24 |
+| VLAN | Subnet        |
+| ---- | ------------- |
+| 10   | 10.3.10.0/24  |
+| 20   | 10.3.20.0/24  |
+| 98   | 10.3.98.0/24  |
 | 200  | 10.3.200.0/24 |
+
+> No Bastion on others sites planed.
