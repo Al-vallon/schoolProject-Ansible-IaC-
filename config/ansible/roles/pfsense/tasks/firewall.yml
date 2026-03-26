@@ -1,5 +1,18 @@
 ---
 
+## Create aliases
+
+- name: Create firewall aliases
+  pfsensible.core.pfsense_alias:
+    name: "{{ item.name }}"
+    type: "{{ item.type }}"
+    address: "{{ item.address }}"
+    descr: "{{ item.descr | default(omit) }}"
+    state: present
+  loop: "{{ pfsense_aliases }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 ## Create firewall rules in this order before applying
 
 - name: Initialize aggregated rules list

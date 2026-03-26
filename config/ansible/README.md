@@ -6,6 +6,7 @@ Ansible configuration to deploy services via Docker Compose on Ubuntu servers.
 
 Currently deployed services:
 - **Vault** (HashiCorp) - secrets management
+- **Netbox** - network infrastructure management (IPAM/DCIM)
 
 ### Structure
 
@@ -17,7 +18,6 @@ config/ansible/
 │   └── hosts.yml
 ├── group_vars/                     # group‑level variables
 │   ├── all.yml                     # globals
-│   ├── master_management_hosts.yml # specific to master_management_hosts
 │   └── …
 ├── host_vars/                      # per‑host vars (including secrets)
 │   └── <hostname>/
@@ -25,6 +25,8 @@ config/ansible/
 │       └── secret.yml
 ├── roles/                          # reusable roles
 │   ├── docker/                     # docker install
+│   ├── netbox/                     # IPAM service
+│   ├── pfsense/                    # Firewall Configuration
 │   └── vault/                      # vault service
 └── run.sh                          # ansible launcher
 ```
@@ -79,3 +81,10 @@ cd config/ansible
 1. Create a new role under `roles/<service_name>/`
 2. Add a `tasks/main.yml` with a `docker-compose.yml.j2` template
 3. Add the role to `site.yml`
+
+> NOTE :
+> So all the credentials that are NOT useful at runtime should NOT be in HashiCorp Vault. Ansible should NOT need the vault to configure apps, secrets should be in Ansible vault. Though, secrets that are useful at runtime should be in the HashiCorp vault.
+>
+> When Adding an application that other services/users will need secret for,
+> The best move is to have this new service add its secrets to HashiCorp
+> Vault automatically, and have other services access HashiCorp Vault to get those.

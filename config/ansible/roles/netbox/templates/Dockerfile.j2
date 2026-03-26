@@ -1,0 +1,7 @@
+FROM netboxcommunity/netbox:v{{ netbox_version }}
+
+# Install the pfSense sync plugin directly into site-packages
+COPY plugin/netbox_pfsense_sync/ /tmp/netbox_pfsense_sync/
+RUN SITE_PACKAGES=$(/opt/netbox/venv/bin/python -c "import site; print(site.getsitepackages()[0])") && \
+    cp -r /tmp/netbox_pfsense_sync "$SITE_PACKAGES/" && \
+    rm -rf /tmp/netbox_pfsense_sync

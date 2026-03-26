@@ -1,0 +1,185 @@
+services:
+  netbox:
+    image: netbox-custom:v{{ netbox_version }}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: netbox
+    restart: unless-stopped
+    depends_on:
+      netbox-postgres:
+        condition: service_healthy
+      netbox-redis:
+        condition: service_healthy
+    ports:
+      - "{{ netbox_port }}:8080"
+    environment:
+      DB_HOST: netbox-postgres
+      DB_PORT: 5432
+      DB_NAME: netbox
+      DB_USER: netbox
+      DB_PASSWORD: "{{ netbox_db_password }}"
+      DB_WAIT_DEBUG: 1
+      REDIS_HOST: netbox-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_DATABASE: 0
+      REDIS_CACHE_HOST: netbox-redis
+      REDIS_CACHE_PORT: 6379
+      REDIS_CACHE_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_CACHE_DATABASE: 1
+      SECRET_KEY: "{{ netbox_secret_key }}"
+      SUPERUSER_NAME: admin
+      SUPERUSER_EMAIL: "admin@netbox.arpa"
+      SUPERUSER_PASSWORD: "{{ netbox_superuser_password }}"
+      SUPERUSER_API_TOKEN: "{{ netbox_superuser_api_token }}"
+      PFSENSE_NAME: "{{ netbox_pfsense_host }}"
+      PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
+      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+    volumes:
+      - "{{ netbox_base_dir }}/media:/opt/netbox/netbox/media"
+      - "{{ netbox_base_dir }}/reports:/opt/netbox/netbox/reports"
+      - "{{ netbox_base_dir }}/scripts:/opt/netbox/netbox/scripts"
+      - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/netbox/venv/bin/python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8080/login/\")' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  netbox-worker:
+    image: netbox-custom:v{{ netbox_version }}
+    container_name: netbox-worker
+    restart: unless-stopped
+    depends_on:
+      netbox-postgres:
+        condition: service_healthy
+      netbox-redis:
+        condition: service_healthy
+    environment:
+      DB_HOST: netbox-postgres
+      DB_NAME: netbox
+      DB_USER: netbox
+      DB_PASSWORD: "{{ netbox_db_password }}"
+      REDIS_HOST: netbox-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_DATABASE: 0
+      REDIS_CACHE_HOST: netbox-redis
+      REDIS_CACHE_PORT: 6379
+      REDIS_CACHE_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_CACHE_DATABASE: 1
+      SECRET_KEY: "{{ netbox_secret_key }}"
+      PFSENSE_NAME: "{{ netbox_pfsense_host }}"
+      PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
+      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+    command: /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py rqworker
+    volumes:
+      - "{{ netbox_base_dir }}/media:/opt/netbox/netbox/media"
+      - "{{ netbox_base_dir }}/reports:/opt/netbox/netbox/reports"
+      - "{{ netbox_base_dir }}/scripts:/opt/netbox/netbox/scripts"
+      - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
+
+  netbox-housekeeping:
+    image: netbox-custom:v{{ netbox_version }}
+    container_name: netbox-housekeeping
+    restart: unless-stopped
+    depends_on:
+      netbox-postgres:
+        condition: service_healthy
+      netbox-redis:
+        condition: service_healthy
+    environment:
+      DB_HOST: netbox-postgres
+      DB_NAME: netbox
+      DB_USER: netbox
+      DB_PASSWORD: "{{ netbox_db_password }}"
+      REDIS_HOST: netbox-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_DATABASE: 0
+      REDIS_CACHE_HOST: netbox-redis
+      REDIS_CACHE_PORT: 6379
+      REDIS_CACHE_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_CACHE_DATABASE: 1
+      SECRET_KEY: "{{ netbox_secret_key }}"
+      PFSENSE_NAME: "{{ netbox_pfsense_host }}"
+      PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
+      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+    volumes:
+      - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
+    command: /opt/netbox/housekeeping.sh
+
+  netbox-postgres:
+    image: postgres:{{ netbox_postgres_version }}
+    container_name: netbox-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: netbox
+      POSTGRES_USER: netbox
+      POSTGRES_PASSWORD: "{{ netbox_db_password }}"
+    volumes:
+      - "{{ netbox_base_dir }}/postgres-data:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netbox"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  netbox-redis:
+    image: redis:{{ netbox_redis_version }}
+    container_name: netbox-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: redis-server --requirepass {{ netbox_redis_password }} --save "" --stop-writes-on-bgsave-error no
+    volumes:
+      - "{{ netbox_base_dir }}/redis-data:/data"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "{{ netbox_redis_password }}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  netbox-pfsense-sync:
+    image: netbox-custom:v{{ netbox_version }}
+    container_name: netbox-pfsense-sync
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      netbox:
+        condition: service_healthy
+    environment:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: netbox
+      DB_USER: netbox
+      DB_PASSWORD: "{{ netbox_db_password }}"
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_DATABASE: 0
+      REDIS_CACHE_HOST: 127.0.0.1
+      REDIS_CACHE_PORT: 6379
+      REDIS_CACHE_PASSWORD: "{{ netbox_redis_password }}"
+      REDIS_CACHE_DATABASE: 1
+      SECRET_KEY: "{{ netbox_secret_key }}"
+      PFSENSE_NAME: "{{ netbox_pfsense_host }}"
+      PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
+      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+    volumes:
+      - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        while true; do
+          echo "[$(date)] Running pfSense sync..."
+          /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py sync_pfsense
+          echo "[$(date)] Sync complete. Sleeping {{ pfsense_sync_interval }}s..."
+          sleep {{ pfsense_sync_interval }}
+        done
