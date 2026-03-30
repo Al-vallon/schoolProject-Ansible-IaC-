@@ -1,0 +1,111 @@
+---
+- name: Install Docker and run lightweight Elasticsearch
+  hosts: elasticsearch
+  become: yes
+
+  vars:
+    project_path: /opt/elasticsearch
+    docker_user: ubuntu2
+    es_heap_size: "256m"
+
+  tasks:
+
+    # --- Installer les dépendances pour Docker ---
+    - name: Install required packages
+      apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - lsb-release
+        state: present
+        update_cache: yes
+
+    - name: Create keyrings directory
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Add Docker GPG key
+      shell: |
+        curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+      args:
+        creates: /etc/apt/keyrings/docker.gpg
+
+    - name: Add Docker repository
+      copy:
+        dest: /etc/apt/sources.list.d/docker.list
+        content: |
+          deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install Docker packages
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+
+    - name: Ensure Docker service is started
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add user to Docker group
+      user:
+        name: "{{ docker_user }}"
+        groups: docker
+        append: yes
+
+    # --- Préparer la VM pour Elasticsearch ---
+    - name: Set vm.max_map_count
+      sysctl:
+        name: vm.max_map_count
+        value: 262144
+        state: present
+        reload: yes
+
+    - name: Create project directory
+      file:
+        path: "{{ project_path }}"
+        state: directory
+        mode: '0755'
+
+    # --- Déployer Docker Compose pour Elasticsearch léger ---
+    - name: Copy docker-compose.yml
+      copy:
+        dest: "{{ project_path }}/docker-compose.yml"
+        content: |
+          version: '3.8'
+
+          services:
+            elasticsearch:
+              image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+              container_name: elasticsearch
+              environment:
+                - discovery.type=single-node
+                - ES_JAVA_OPTS=-Xms{{ es_heap_size }} -Xmx{{ es_heap_size }}
+                - xpack.security.enabled=false
+                - xpack.ml.enabled=false
+                - xpack.monitoring.enabled=false
+                - xpack.watcher.enabled=false
+                - xpack.graph.enabled=false
+              ports:
+                - "9200:9200"
+              restart: always
+              deploy:
+                resources:
+                  limits:
+                    memory: 512m
+
+    - name: Launch Elasticsearch container
+      shell: docker compose up -d
+      args:
+        chdir: "{{ project_path }}"
