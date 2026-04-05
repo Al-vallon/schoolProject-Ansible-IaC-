@@ -9,13 +9,7 @@ services:
       - ES_JAVA_OPTS=-Xms256m -Xmx256m
       - xpack.security.enabled=false
       - xpack.ml.enabled=false
-      - xpack.monitoring.enabled=false
       - xpack.watcher.enabled=false
-      - xpack.graph.enabled=false
     ports:
       - "9200:9200"
     restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 512m
