@@ -5,6 +5,17 @@ pfsense_aliases:
     address: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
     descr: "Private Networks"
 
+# WireGuard firewall rules (importées dans firewall.yml)
+pfsense_firewall_wireguard_rules:
+  - name: "Allow WireGuard UDP"
+    interface: "wan"
+    action: "pass"
+    protocol: "udp"
+    destination_port: "51820"
+    source: "any"
+    destination: "{{ pfsense_wan_ip }}"
+    descr: "Allow WireGuard VPN traffic"
+
 # pfSense API package URL
 # Find the right .pkg for your pfSense version at:
 # https://github.com/jaredhendrickson13/pfsense-api/releases

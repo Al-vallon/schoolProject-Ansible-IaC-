@@ -50,3 +50,10 @@ pfsense_dns_resolver:
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
       descr: "Bastion host override"
+
+# WireGuard host-specific settings
+wireguard_local_tunnel_address: "10.100.0.1/24"
+wireguard_assigned_interface: "opt6"
+wireguard_assigned_descr: "OPT6"
+wireguard_assigned_device: "tun_wg0"
+# wireguard_endpoint_fqdn: "vpn-site1.example.net"

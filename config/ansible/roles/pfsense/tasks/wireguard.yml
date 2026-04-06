@@ -1,0 +1,117 @@
+---
+# Install WireGuard package on pfSense (compatible with pfsensible.core 0.7.x)
+- name: Check whether WireGuard package is installed
+  ansible.builtin.raw: >-
+    pkg info wireguard 2>/dev/null | head -1 || echo "NOT_INSTALLED"
+  register: wireguard_pkg_check
+  changed_when: false
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Install WireGuard package
+  ansible.builtin.raw: pkg install -y wireguard
+  when: "'NOT_INSTALLED' in wireguard_pkg_check.stdout"
+  register: wireguard_pkg_install
+  changed_when: wireguard_pkg_install.rc == 0
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Validate WireGuard required variables
+  ansible.builtin.assert:
+    that:
+      - wireguard is defined
+      - wireguard.enabled | bool
+      - wireguard.listen_port is defined
+      - wireguard.private_key is defined
+      - wireguard.public_key is defined
+      - wireguard.address is defined
+      - wireguard.peers is defined
+      - wireguard.private_key is not regex('^<.*>$')
+      - wireguard.public_key is not regex('^<.*>$')
+    fail_msg: >-
+      WireGuard variables are missing or still contain placeholder values.
+      Check host_vars/<firewall>/wireguard_secret.yml and group_vars/all/wireguard.yml.
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Build effective WireGuard peers list
+  ansible.builtin.set_fact:
+    wireguard_effective_peers: "{{ wireguard.peers + (wireguard_remote_access_peers | default([])) }}"
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Configure WireGuard assigned interface IPv4
+  pfsensible.core.pfsense_interface:
+    descr: "{{ wireguard_assigned_descr | default('OPT6') }}"
+    interface: "{{ wireguard_assigned_device | default('tun_wg0') }}"
+    ipv4_type: static
+    ipv4_address: "{{ wireguard.address.split('/')[0] }}"
+    ipv4_prefixlen: "{{ wireguard.address.split('/')[1] | int }}"
+    enable: true
+    state: present
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Save desired WireGuard config on pfSense for audit/debug
+  ansible.builtin.copy:
+    dest: /tmp/wireguard_ansible_desired.json
+    mode: '0600'
+    content: |
+      {
+        "enabled": {{ wireguard.enabled | to_json }},
+        "listen_port": {{ wireguard.listen_port | to_json }},
+        "address": {{ wireguard.address | to_json }},
+        "peers": {{ wireguard_effective_peers | to_json }}
+      }
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Warn when native WireGuard module is unavailable in current collection
+  ansible.builtin.debug:
+    msg:
+      - "WireGuard package is installed and desired config exported to /tmp/wireguard_ansible_desired.json"
+      - "Current pfsensible.core version does not provide a WireGuard configuration module."
+      - "Firewall rules are still applied by firewall.yml."
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Apply WireGuard WAN/interface rules directly
+  pfsensible.core.pfsense_rule:
+    name: "{{ item.name }}"
+    interface: "{{ item.interface }}"
+    action: "{{ item.action | default('pass') }}"
+    protocol: "{{ item.protocol | default('any') }}"
+    ipprotocol: "{{ item.ipprotocol | default('inet') }}"
+    source: "{{ item.source | default('any') }}"
+    destination: "{{ item.destination | default('any') }}"
+    destination_port: "{{ item.destination_port | default(omit) }}"
+    after: "{{ item.after | default(omit) }}"
+    before: "{{ item.before | default(omit) }}"
+    state: present
+  loop: "{{ pfsense_firewall_wireguard_rules | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.interface != 'wireguard'
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Explain skipped WireGuard interface rule
+  ansible.builtin.debug:
+    msg: >-
+      Rule "{{ item.name }}" skipped because interface "wireguard" is not yet
+      available with current module set.
+  loop: "{{ pfsense_firewall_wireguard_rules | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.interface == 'wireguard'
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Apply WireGuard VLAN rules directly
+  pfsensible.core.pfsense_rule:
+    name: "{{ item.descr }}"
+    interface: "{{ item.interface }}"
+    action: "{{ item.action | default('pass') }}"
+    protocol: "{{ item.protocol | default('any') }}"
+    ipprotocol: "{{ item.ipprotocol | default('inet') }}"
+    source: "{{ item.source | default('any') }}"
+    destination: "{{ item.destination | default('any') }}"
+    destination_port: "{{ item.destination_port | default(omit) }}"
+    after: "{{ item.after | default(omit) }}"
+    before: "{{ item.before | default(omit) }}"
+    state: present
+  loop: "{{ pfsense_firewall_wireguard_vlan_rules | default([]) }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  tags: [pfsense, pfsense-wireguard, wireguard]

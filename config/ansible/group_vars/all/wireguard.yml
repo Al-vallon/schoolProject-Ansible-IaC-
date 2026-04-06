@@ -1,0 +1,105 @@
+# WireGuard site-to-site configuration for pfSense firewalls
+# Tunnel design: 10.100.0.0/24, vm1=10.100.0.1, vm001=10.100.0.2
+
+wireguard_site_to_site:
+  tunnel_name: "wg_tun"
+  listen_port: 51820
+  network: "10.100.0.0/24"
+
+# Host selection helpers (used to build peer config from inventory)
+wireguard_peer_host: "{{ 'pfsense-vm001' if inventory_hostname == 'pfsense-vm1' else 'pfsense-vm1' }}"
+wireguard_peer_tunnel_ip: "{{ '10.100.0.2/32' if inventory_hostname == 'pfsense-vm1' else '10.100.0.1/32' }}"
+wireguard_local_site_lan: "{{ pfsense_masked_lan_root }}.0.0/16"
+wireguard_peer_site_lan: "{{ hostvars[wireguard_peer_host]['pfsense_masked_lan_root'] }}.0.0/16"
+wireguard_peer_endpoint_host: "{{ hostvars[wireguard_peer_host]['wireguard_endpoint_fqdn'] | default(hostvars[wireguard_peer_host]['pfsense_wan_ip']) }}"
+wireguard_peer_endpoint: "{{ wireguard_peer_endpoint_host }}:{{ wireguard_site_to_site.listen_port }}"
+
+wireguard:
+  enabled: true
+  listen_port: "{{ wireguard_site_to_site.listen_port }}"
+  private_key: "{{ vault_wireguard_private_key }}"
+  public_key: "{{ vault_wireguard_public_key }}"
+  address: "{{ wireguard_local_tunnel_address }}"
+  peers:
+    - name: "{{ wireguard_peer_host }}"
+      public_key: "{{ hostvars[wireguard_peer_host]['vault_wireguard_public_key'] }}"
+      allowed_ips: "{{ wireguard_peer_tunnel_ip }},{{ wireguard_peer_site_lan }}"
+      endpoint: "{{ wireguard_peer_endpoint }}"
+
+# Optional road warrior peers
+wireguard_remote_access_peers: >-
+  {{
+    [
+      {
+        'name': 'admin-pc',
+        'public_key': vault_wireguard_pc_public_key,
+        'allowed_ips': '10.100.0.10/32',
+        'endpoint': ''
+      }
+    ]
+    if inventory_hostname == 'pfsense-vm1'
+    else []
+  }}
+
+# Assigned pfSense interface name for the WireGuard tunnel.
+# In your UI this is shown as OPT6 (opt6).
+wireguard_assigned_interface: "{{ hostvars[inventory_hostname]['wireguard_assigned_interface'] | default('opt6') }}"
+
+# Extra WireGuard rules merged by the pfsense firewall task
+pfsense_firewall_wireguard_rules:
+  - name: "Allow WireGuard UDP"
+    interface: "wan"
+    action: "pass"
+    protocol: "udp"
+    destination_port: "{{ wireguard_site_to_site.listen_port | string }}"
+    source: "any"
+    destination: "{{ pfsense_wan_ip }}"
+    descr: "Allow WireGuard VPN traffic"
+
+  - name: "Allow admin-pc to CRITICAL VLAN"
+    interface: "{{ wireguard_assigned_interface }}"
+    action: "pass"
+    protocol: "any"
+    source: "10.100.0.10/32"
+    destination: "10.1.98.0/24"
+    descr: "Allow admin-pc to CRITICAL VLAN"
+
+  - name: "Allow admin-pc to BASTION VLAN"
+    interface: "{{ wireguard_assigned_interface }}"
+    action: "pass"
+    protocol: "any"
+    source: "10.100.0.10/32"
+    destination: "10.1.99.0/24"
+    descr: "Allow admin-pc to BASTION VLAN"
+
+  - name: "Allow admin-pc to WireGuard firewall IP"
+    interface: "{{ wireguard_assigned_interface }}"
+    action: "pass"
+    protocol: "icmp"
+    source: "10.100.0.10/32"
+    destination: "(self)"
+    descr: "Allow ICMP to pfSense WireGuard IP"
+
+# Allow selected VLANs to initiate traffic toward the remote site before
+# "block private networks" rules are evaluated.
+pfsense_firewall_wireguard_vlan_rules:
+  - descr: "CRITICAL allow WireGuard admin-pc"
+    interface: critical
+    action: pass
+    source: any
+    destination: "10.100.0.10/32"
+    after: top
+
+  - descr: "BASTION allow WireGuard admin-pc"
+    interface: bastion
+    action: pass
+    source: any
+    destination: "10.100.0.10/32"
+    after: top
+
+  - descr: "MANAGEMENT allow WireGuard admin-pc"
+    interface: management
+    action: pass
+    source: any
+    destination: "10.100.0.10/32"
+    after: top
