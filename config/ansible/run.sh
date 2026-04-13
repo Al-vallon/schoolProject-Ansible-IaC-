@@ -16,6 +16,10 @@ trap cleanup EXIT
 
 ssh-add "$KEY_PATH"
 
-echo "Running playbook..."
-ansible-playbook site.yml --ask-vault-pass $@
+# Use first arg as playbook, default to site.yml
+PLAYBOOK="${1:-site.yml}"
+shift || true
+
+echo "Running playbook: $PLAYBOOK"
+ansible-playbook -i inventory/hosts.yml "$PLAYBOOK" --ask-vault-pass "$@"
 
