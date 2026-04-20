@@ -1,13 +1,4 @@
 ---
-- name: Install Docker and run lightweight Elasticsearch
-  hosts: elasticsearch
-  become: yes
-
-  vars:
-    project_path: /opt/elasticsearch
-    docker_user: ubuntu2
-    es_heap_size: "256m"
-    ubuntu_codename: noble
 
   tasks:
 
