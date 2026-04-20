@@ -4,6 +4,54 @@ import logging
 
 logger = logging.getLogger("netbox_pfsense_sync")
 
+TAG_DHCP = "DHCP"
+TAG_ARP = "ARP"
+TAG_DNS = "DNS"
+
+
+def _ensure_tag(name: str):
+    """Create or get a NetBox tag by name."""
+    from extras.models import Tag
+
+    tag, _ = Tag.objects.get_or_create(
+        name=name,
+        defaults={"slug": name.lower()},
+    )
+    return tag
+
+
+def _upsert_ip_with_tag(address: str, tag_name: str, defaults: dict):
+    """Create or update an IPAddress scoped by address + tag.
+
+    Returns the IPAddress pk so callers can track seen IDs.
+    """
+    from ipam.models import IPAddress
+
+    tag = _ensure_tag(tag_name)
+    existing = IPAddress.objects.filter(address=address, tags=tag).first()
+
+    if existing:
+        for key, value in defaults.items():
+            setattr(existing, key, value)
+        existing.save()
+        return existing.pk
+
+    ip_obj = IPAddress.objects.create(address=address, **defaults)
+    ip_obj.tags.add(tag)
+    return ip_obj.pk
+
+
+def _cleanup_stale(tag_name: str, seen_pks: set):
+    """Delete IPAddress entries with the given tag that are no longer in pfSense."""
+    from ipam.models import IPAddress
+
+    tag = _ensure_tag(tag_name)
+    stale = IPAddress.objects.filter(tags=tag).exclude(pk__in=seen_pks)
+    count = stale.count()
+    if count:
+        logger.info("Removing %d stale %s entries from NetBox", count, tag_name)
+        stale.delete()
+
 
 def run_sync(instance: dict) -> None:
     """Run a full sync for one pfSense instance."""
@@ -16,6 +64,7 @@ def run_sync(instance: dict) -> None:
     _sync_interfaces(client, instance["name"])
     _sync_dhcp_leases(client, instance["name"])
     _sync_arp_table(client, instance["name"])
+    _sync_dns_host_overrides(client, instance["name"])
 
 
 def _ensure_site(name: str):
@@ -122,8 +171,6 @@ def _sync_interfaces(client, site_name: str) -> None:
 
 def _sync_dhcp_leases(client, site_name: str) -> None:
     """Sync DHCP leases as IP addresses in NetBox."""
-    from ipam.models import IPAddress
-
     _ensure_device(site_name, f"pfsense-{site_name}")
 
     try:
@@ -132,40 +179,91 @@ def _sync_dhcp_leases(client, site_name: str) -> None:
         logger.warning("Could not fetch DHCP leases from %s: %s", site_name, exc)
         return
 
+    seen_pks = set()
     for lease in leases:
         ip_str = lease.get("ip")
-        mac = lease.get("mac", "")
-        hostname = lease.get("hostname", "")
-        lease_type = lease.get("type", "dynamic")
+        descr = lease.get("descr", "")
 
         if not ip_str:
             continue
 
         address = f"{ip_str}/32"
-        description = f"DHCP {lease_type} - {hostname} ({mac})" if hostname else f"DHCP {lease_type} ({mac})"
+        description = descr if descr else f"DHCP lease ({ip_str})"
 
-        ip_obj, created = IPAddress.objects.update_or_create(
-            address=address,
-            defaults={
-                "description": description[:200],
-            },
-        )
+        pk = _upsert_ip_with_tag(address, TAG_DHCP, {
+            "description": description[:200],
+        })
+        seen_pks.add(pk)
+
+    _cleanup_stale(TAG_DHCP, seen_pks)
+
+
+def _sync_dns_host_overrides(client, site_name: str) -> None:
+    """Sync pfSense Unbound DNS host overrides into NetBox."""
+    from ipam.models import IPAddress
+
+    tag = _ensure_tag(TAG_DNS)
+
+    try:
+        overrides = client.get_dns_host_overrides()
+    except Exception as exc:
+        logger.warning("Could not fetch DNS host overrides from %s: %s", site_name, exc)
+        return
+
+    seen_pks = set()
+    for entry in overrides:
+        host = entry.get("host", "")
+        domain = entry.get("domain", "")
+        ip_str = entry.get("ip")
+        descr = entry.get("descr", "")
+
+        if not ip_str or not host:
+            continue
+
+        if isinstance(ip_str, list):
+            ip_str = ip_str[0]
+
+        fqdn = f"{host}.{domain}" if domain else host
+        address = f"{ip_str}/32"
+        description = descr if descr else f"DNS override: {fqdn}"
+
+        existing = IPAddress.objects.filter(address=address, dns_name=fqdn, tags=tag).first()
+        if existing:
+            existing.description = description[:200]
+            existing.save()
+            seen_pks.add(existing.pk)
+        else:
+            ip_obj = IPAddress.objects.create(
+                address=address,
+                dns_name=fqdn,
+                description=description[:200],
+            )
+            ip_obj.tags.add(tag)
+            seen_pks.add(ip_obj.pk)
+
+    stale = IPAddress.objects.filter(tags=tag).exclude(pk__in=seen_pks)
+    count = stale.count()
+    if count:
+        logger.info("Removing %d stale DNS entries from NetBox", count)
+        stale.delete()
 
 
 def _sync_arp_table(client, site_name: str) -> None:
     """Sync ARP table entries as IP addresses in NetBox."""
-    from ipam.models import IPAddress
-
     try:
         arp_entries = client.get_arp_table()
     except Exception as exc:
         logger.warning("Could not fetch ARP table from %s: %s", site_name, exc)
         return
 
+    if arp_entries:
+        logger.info("ARP sample entry keys: %s", list(arp_entries[0].keys()))
+
+    seen_pks = set()
     for entry in arp_entries:
-        ip_str = entry.get("ip")
-        mac = entry.get("mac", "")
-        iface_name = entry.get("interface", "")
+        ip_str = entry.get("ip") or entry.get("ip_address") or entry.get("ip-address")
+        mac = entry.get("mac") or entry.get("mac_address") or entry.get("mac-address", "")
+        iface_name = entry.get("interface") or entry.get("if", "")
 
         if not ip_str:
             continue
@@ -173,9 +271,9 @@ def _sync_arp_table(client, site_name: str) -> None:
         address = f"{ip_str}/32"
         description = f"ARP - {mac} on {iface_name}"
 
-        IPAddress.objects.update_or_create(
-            address=address,
-            defaults={
-                "description": description[:200],
-            },
-        )
+        pk = _upsert_ip_with_tag(address, TAG_ARP, {
+            "description": description[:200],
+        })
+        seen_pks.add(pk)
+
+    _cleanup_stale(TAG_ARP, seen_pks)
