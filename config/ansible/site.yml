@@ -41,6 +41,8 @@
 
   roles:
     - role: docker
+    - role: kibana
+
 
 - name: PfSense Firewall Configuration
   hosts: firewalls
