@@ -1,11 +1,15 @@
 services:
   kibana:
-    image: docker.elastic.co/kibana/kibana:8.12.0
+    image: docker.elastic.co/kibana/kibana-oss:7.10.2
     container_name: kibana
     environment:
-      - ELASTICSEARCH_HOSTS=http://172.17.0.1:9200
-      - xpack.security.enabled=false
-      - SERVER_NAME=kibana
+        - ELASTICSEARCH_HOSTS=http://172.17.0.1:9200
+        - xpack.security.enabled=false
+        - SERVER_NAME=kibana
+        - xpack.reporting.enabled=false       # désactive les rapports PDF (lourd)
+        - xpack.ml.enabled=false              # désactive le machine learning
+        - xpack.graph.enabled=false           # désactive Graph
+        - xpack.watcher.enabled=false         # désactive les alertes Watcher
     ports:
       - "5601:5601"
     restart: always
