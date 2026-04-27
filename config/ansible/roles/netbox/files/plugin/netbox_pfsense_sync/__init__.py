@@ -8,7 +8,7 @@ class NetBoxPfSenseSyncConfig(PluginConfig):
 
     name = "netbox_pfsense_sync"
     verbose_name = "pfSense Sync"
-    description = "Synchronizes DHCP leases, ARP table, and interfaces from pfSense firewalls into NetBox."
+    description = "Synchronizes DHCP leases, ARP table, interfaces, and DNS host overrides from pfSense firewalls into NetBox."
     version = "0.1.0"
     base_url = "pfsense-sync"
     min_version = "4.0.0"
