@@ -1,0 +1,23 @@
+---
+- name: Ensure Docker service is started
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Create project directory
+  file:
+    path: /opt/kibana
+    state: directory
+    mode: '0755'
+
+- name: Copy docker-compose.yml
+  copy:
+    src: docker-compose.yml
+    dest: /opt/kibana/docker-compose.yml
+    mode: '0644'
+
+- name: Launch Kibana container
+  shell: docker compose up -d
+  args:
+    chdir: /opt/kibana
