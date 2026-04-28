@@ -1,23 +1,28 @@
 ---
 - name: Ensure Docker service is started
-  systemd:
+  ansible.builtin.systemd:
     name: docker
     state: started
-    enabled: yes
+    enabled: true
 
 - name: Create project directory
-  file:
+  ansible.builtin.file:
     path: /opt/kibana
     state: directory
     mode: '0755'
 
 - name: Copy docker-compose.yml
-  copy:
+  ansible.builtin.copy:
     src: docker-compose.yml
     dest: /opt/kibana/docker-compose.yml
     mode: '0644'
 
 - name: Launch Kibana container
-  shell: docker compose up -d
+  ansible.builtin.command: docker compose up -d
   args:
-    chdir: /opt/kibana
+    chdir: "/opt/kibana"
+  register: kibana_docker_compose_output
+  changed_when: >
+    'Created' in kibana_docker_compose_output.stderr or
+    'Started' in kibana_docker_compose_output.stderr or
+    'Recreated' in kibana_docker_compose_output.stderr
