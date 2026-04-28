@@ -1,0 +1,28 @@
+---
+# WireGuard site-to-site tunnel configuration for Slave 1 firewall
+# Phase 1: Site-to-site tunnel between Master (10.100.0.1) and Slave 1 (10.100.0.2)
+
+wireguard_site_to_site:
+  enabled: true
+  listen_port: 51820
+  tunnel_network: "10.100.0.0/24"
+  local_tunnel_ip: "10.100.0.2/32"
+  role: "slave"
+
+# WireGuard configuration for pfSense REST API
+wireguard:
+  enabled: true
+  listen_port: 51820
+  private_key: "{{ vault_wireguard_private_key }}"
+  public_key: "{{ vault_wireguard_public_key }}"
+  address: "{{ wireguard_local_tunnel_address }}"
+  peers:
+    - name: "pfsense_master"
+      public_key: "{{ hostvars['pfsense_master']['vault_wireguard_public_key'] }}"
+      allowed_ips: "10.100.0.1/32,10.1.0.0/16"
+      endpoint: "{{ hostvars['pfsense_master']['pfsense_wan_ip'] }}:51820"
+
+# pfSense interface assignment
+wireguard_assigned_interface: "opt6"
+wireguard_assigned_descr: "OPT6"
+wireguard_assigned_device: "tun_wg0"

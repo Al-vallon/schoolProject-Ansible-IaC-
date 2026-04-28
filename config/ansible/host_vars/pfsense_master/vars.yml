@@ -1,5 +1,5 @@
 ---
-# variables specific to the first firewall
+# variables specific to the Master firewall (Proxmox Master site)
 pfsense_wan_ip: "{{ pfsense_vm1_wan_ip }}"
 pfsense_wan_gateway: "{{ pfsense_vm1_wan_gateway }}"
 pfsense_masked_lan_root: "{{ pfsense_vm1_masked_lan_root }}"
@@ -52,7 +52,7 @@ pfsense_dns_resolver:
       descr: "Bastion host override"
 
 # WireGuard host-specific settings
-wireguard_local_tunnel_address: "10.100.0.1/24"
+wireguard_local_tunnel_address: "10.100.0.1/32"
 wireguard_assigned_interface: "opt6"
 wireguard_assigned_descr: "OPT6"
 wireguard_assigned_device: "tun_wg0"
