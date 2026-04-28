@@ -3,3 +3,4 @@
 collections:
   - name: pfsensible.core
     version: ">=0.7.0"
+  - name: ansible.posix
