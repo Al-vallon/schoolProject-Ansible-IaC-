@@ -41,6 +41,7 @@
 
   roles:
     - role: docker
+    - role: kibana
     - role: elasticsearch
 
 - name: PfSense Firewall Configuration
