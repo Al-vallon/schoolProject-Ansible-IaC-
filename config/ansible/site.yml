@@ -41,6 +41,7 @@
 
   roles:
     - role: docker
+    - role: elasticsearch
 
 - name: PfSense Firewall Configuration
   hosts: firewalls
