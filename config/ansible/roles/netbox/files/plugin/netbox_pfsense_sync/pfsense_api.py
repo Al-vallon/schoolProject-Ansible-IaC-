@@ -59,3 +59,8 @@ class PfSenseClient:
         """Return VLAN configuration."""
         data = self._request("/interface/vlans/")
         return data.get("data", [])
+
+    def get_dns_host_overrides(self) -> list[dict]:
+        """Return Unbound DNS host overrides."""
+        data = self._request("/services/dns_resolver/host_overrides")
+        return data.get("data", [])
