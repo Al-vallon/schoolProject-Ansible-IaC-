@@ -84,7 +84,10 @@
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Apply exported WireGuard config using helper (site-to-site mode)
-  ansible.builtin.raw: /usr/local/bin/python3.11 /usr/local/bin/pfsense_api_wireguard.py apply /tmp/wireguard_ansible_desired.json --device {{ wireguard_assigned_device | default('tun_wg0') }}
+  ansible.builtin.raw: >
+    /usr/local/bin/python3.11 /usr/local/bin/pfsense_api_wireguard.py apply
+    /tmp/wireguard_ansible_desired.json
+    --device {{ wireguard_assigned_device | default('tun_wg0') }}
   register: wg_apply
   changed_when: "'APPLIED' in (wg_apply.stdout|default(''))"
   failed_when: wg_apply.rc != 0 and "'APPLIED' not in (wg_apply.stdout|default(''))"
