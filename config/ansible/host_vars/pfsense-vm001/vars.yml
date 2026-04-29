@@ -45,17 +45,17 @@ pfsense_dns_resolver:
     - host: netbox
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "Netbox host override"
+      descr: "Netbox"
 
     - host: filebeat
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
-      descr: "Filebeat host override"
+      descr: "Filebeat"
 
     - host: kibana
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
-      descr: "Kibana host override"
+      descr: "Kibana"
 
     - host: elastic
       domain: arpa

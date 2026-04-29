@@ -1,0 +1,35 @@
+---
+- name: Ensure Docker service is started
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Set vm.max_map_count
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: 262144
+    state: present
+    reload: true
+
+- name: Create project directory
+  ansible.builtin.file:
+    path: "{{ elasticsearch_project_path }}"
+    state: directory
+    mode: '0755'
+
+- name: Copy docker-compose.yml
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ elasticsearch_project_path }}/docker-compose.yml"
+    mode: '0644'
+
+- name: Launch Elasticsearch container
+  ansible.builtin.command: docker compose up -d
+  args:
+    chdir: "{{ elasticsearch_project_path }}"
+  register: elasticsearch_docker_compose_output
+  changed_when: >
+    'Created' in elasticsearch_docker_compose_output.stderr or
+    'Started' in elasticsearch_docker_compose_output.stderr or
+    'Recreated' in elasticsearch_docker_compose_output.stderr
