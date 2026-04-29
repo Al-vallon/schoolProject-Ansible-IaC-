@@ -31,6 +31,10 @@
   ansible.builtin.import_tasks: nat.yml
   tags: [pfsense, pfsense-nat]
 
+- name: Install and configure WireGuard
+  ansible.builtin.import_tasks: wireguard.yml
+  tags: [pfsense, wireguard]
+
 - name: Configure firewall rules
   ansible.builtin.import_tasks: firewall.yml
   tags: [pfsense, pfsense-firewall]
@@ -38,7 +42,3 @@
 - name: Install and configure pfSense API
   ansible.builtin.import_tasks: api.yml
   tags: [pfsense, pfsense-api]
-
-- name: Install and configure WireGuard
-  ansible.builtin.import_tasks: wireguard.yml
-  tags: [pfsense, wireguard]

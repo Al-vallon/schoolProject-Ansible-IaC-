@@ -1,7 +1,9 @@
 ---
-# WireGuard site-to-site tunnel configuration for Master firewall
-# Phase 1: Site-to-site tunnel between Master (10.100.0.1) and Slave 1 (10.100.0.2)
+# WireGuard Configuration for Master Firewall
+# Port 51820: Site-to-site tunnel (Phase 1) between Master and Slave
+# Port 51821: User remote access (Phase 2) - admin-pc connects to master
 
+# Phase 1: Site-to-site WireGuard tunnel (Master 10.100.0.1 ↔ Slave 10.100.0.2)
 wireguard_site_to_site:
   enabled: true
   listen_port: 51820
@@ -9,7 +11,7 @@ wireguard_site_to_site:
   local_tunnel_ip: "10.100.0.1/32"
   role: "master"
 
-# WireGuard configuration for pfSense REST API
+# Phase 1: Site-to-site configuration for pfSense REST API
 wireguard:
   enabled: true
   listen_port: 51820
@@ -22,7 +24,28 @@ wireguard:
       allowed_ips: "10.100.0.2/32,10.2.0.0/16"
       endpoint: "{{ hostvars['pfsense_slave_1']['pfsense_wan_ip'] }}:51820"
 
-# pfSense interface assignment
-wireguard_assigned_interface: "opt6"
-wireguard_assigned_descr: "OPT6"
-wireguard_assigned_device: "tun_wg0"
+# Phase 2: User remote access WireGuard tunnel (admin-pc ↔ Master on port 51821)
+wireguard_user_access_master:
+  enabled: true
+  listen_port: 51821
+  tunnel_network: "10.101.0.0/24"
+  local_tunnel_ip: "10.101.0.1/32"
+  private_key: "{{ vault_wireguard_user_access_master_private_key }}"
+  public_key: "{{ vault_wireguard_user_access_master_public_key }}"
+  peers: "{{ wireguard_user_access_master_peers }}"
+
+# pfSense interface assignments
+wireguard_interfaces:
+  site_to_site:
+    name: "opt6"
+    descr: "OPT6_S2S"
+    device: "tun_wg0"
+  user_access:
+    name: "opt7"
+    descr: "OPT7_USER"
+    device: "tun_wg1"
+
+# Firewall rules for WireGuard remote user access from Master
+
+# Firewall rules for WireGuard remote user access from Master
+pfsense_firewall_wireguard_remote_access_rules: "{{ wireguard_remote_access_firewall_rules }}"

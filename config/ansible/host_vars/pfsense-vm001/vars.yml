@@ -5,6 +5,18 @@ pfsense_wan_gateway: "{{ pfsense_vm001_wan_gateway }}"
 pfsense_masked_lan_root: "{{ pfsense_vm001_masked_lan_root }}"
 ansible_ssh_pass: "{{ pfsense_admin_password }}"
 
+# Override default pfsense_interfaces with actual IPs and gateway
+pfsense_interfaces:
+  wan:
+    device: vtnet0
+    ip: "{{ pfsense_wan_ip }}"
+    subnet: 24
+    gateway: "{{ pfsense_wan_gateway }}"
+  lan:
+    device: vtnet1
+    ip: 192.168.0.1
+    subnet: 24
+
 # Mac addresses for machines we want to assign static DHCP leases to
 vm1_mac_address: BC:24:11:76:81:FE
 vm2_mac_address: BC:24:11:D9:CE:64

@@ -5,6 +5,18 @@ pfsense_wan_gateway: "{{ pfsense_vm001_wan_gateway }}"
 pfsense_masked_lan_root: "{{ pfsense_vm001_masked_lan_root }}"
 ansible_ssh_pass: "{{ pfsense_admin_password }}"
 
+# Override default pfsense_interfaces with actual IPs and gateway
+pfsense_interfaces:
+  wan:
+    device: vtnet0
+    ip: "{{ pfsense_wan_ip }}"
+    subnet: 24
+    gateway: "{{ pfsense_wan_gateway }}"
+  lan:
+    device: vtnet1
+    ip: 192.168.0.1
+    subnet: 24
+
 # Mac addresses for machines we want to assign static DHCP leases to
 vm1_mac_address: BC:24:11:76:81:FE
 vm2_mac_address: BC:24:11:D9:CE:64
@@ -52,4 +64,27 @@ pfsense_dns_resolver:
 
 # WireGuard host-specific settings
 wireguard_local_tunnel_address: "10.100.0.2/32"
-# wireguard_endpoint_fqdn: "vpn-site2.example.net"
+
+# WireGuard remote access configuration
+wireguard_user_access_slave_peers:
+  - name: user1
+    public_key: "{{ vault_wireguard_user1_slave_public_key }}"
+    allowed_ips: "10.102.0.10/32"
+    endpoint: ""
+
+wireguard_remote_access_firewall_rules:
+  - name: "Allow user1 to Slave LAN (via user tunnel)"
+    interface: "opt7"
+    action: "pass"
+    protocol: "any"
+    source: "10.102.0.10/32"
+    destination: "{{ proxmox_site_lan }}"
+    descr: "Allow user1 on user tunnel to slave site networks"
+
+  - name: "Allow user1 to Master LAN (via user tunnel + site-to-site)"
+    interface: "opt7"
+    action: "pass"
+    protocol: "any"
+    source: "10.102.0.10/32"
+    destination: "{{ hostvars['pfsense_master']['proxmox_site_lan'] }}"
+    descr: "Allow user1 on user tunnel to master site networks (via s2s)"

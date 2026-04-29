@@ -5,10 +5,21 @@ pfsense_wan_gateway: "{{ pfsense_vm1_wan_gateway }}"
 pfsense_masked_lan_root: "{{ pfsense_vm1_masked_lan_root }}"
 ansible_ssh_pass: "{{ pfsense_admin_password }}"
 
+# Override default pfsense_interfaces with actual IPs and gateway
+pfsense_interfaces:
+  wan:
+    device: vtnet0
+    ip: "{{ pfsense_wan_ip }}"
+    subnet: 24
+    gateway: "{{ pfsense_wan_gateway }}"
+  lan:
+    device: vtnet1
+    ip: 192.168.0.1
+    subnet: 24
+
 # Mac addresses for machines we want to assign static DHCP leases to
 vm1_mac_address: BC:24:11:7D:B9:1F
 vm2_mac_address: BC:24:11:7B:55:DE
-
 
 # PFSense Specifics
 
@@ -26,8 +37,8 @@ pfsense_dhcp_static_mappings:
     descr: "VM2 in Critical VLAN"
 
 pfsense_static_hosts:
-  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
-  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.99.100"  # bastion VLAN
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.98.100"  # critical VLAN
 
 pfsense_dns_resolver:
   hosts:
@@ -46,14 +57,39 @@ pfsense_dns_resolver:
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
       descr: "Filebeat host override"
 
-    - host: bastion
+    - host: kibana
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
-      descr: "Bastion host override"
+      descr: "Kibana host override"
+
+    - host: elastic
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      descr: "ElasticSearch host override"
 
 # WireGuard host-specific settings
 wireguard_local_tunnel_address: "10.100.0.1/32"
-wireguard_assigned_interface: "opt6"
-wireguard_assigned_descr: "OPT6"
-wireguard_assigned_device: "tun_wg0"
-# wireguard_endpoint_fqdn: "vpn-site1.example.net"
+
+# WireGuard remote access configuration
+wireguard_user_access_master_peers:
+  - name: user1
+    public_key: "{{ vault_wireguard_user1_master_public_key }}"
+    allowed_ips: "10.101.0.10/32"
+    endpoint: ""
+
+wireguard_remote_access_firewall_rules:
+  - name: "Allow user1 to Master LAN (via user tunnel)"
+    interface: "opt7"
+    action: "pass"
+    protocol: "any"
+    source: "10.101.0.10/32"
+    destination: "{{ proxmox_site_lan }}"
+    descr: "Allow user1 on user tunnel to master site networks"
+
+  - name: "Allow user1 to Slave LAN (via user tunnel + site-to-site)"
+    interface: "opt7"
+    action: "pass"
+    protocol: "any"
+    source: "10.101.0.10/32"
+    destination: "{{ hostvars['pfsense_slave_1']['proxmox_site_lan'] }}"
+    descr: "Allow user1 on user tunnel to slave site networks (via s2s)"

@@ -18,8 +18,8 @@
   ansible.builtin.raw: >
     pkg delete -y pfSense-pkg-RESTAPI
   when:
-    - "'NOT_INSTALLED' not in pfsense_api_pkg_check.stdout"
-    - "pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout"
+    - "'NOT_INSTALLED' not in (pfsense_api_pkg_check.stdout | default(''))"
+    - "pfsense_api_expected_pkg not in (pfsense_api_pkg_check.stdout | default(''))"
   changed_when: true
 
 - name: Download pfSense API package
@@ -29,8 +29,8 @@
   register: pfsense_api_pkg_download
   changed_when: pfsense_api_pkg_download.rc == 0
   when: >
-    'NOT_INSTALLED' in pfsense_api_pkg_check.stdout or
-    pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout
+    'NOT_INSTALLED' in (pfsense_api_pkg_check.stdout | default('')) or
+    pfsense_api_expected_pkg not in (pfsense_api_pkg_check.stdout | default(''))
 
 - name: Install pfSense API package
   ansible.builtin.raw: >
@@ -38,8 +38,8 @@
   register: pfsense_api_pkg_install
   changed_when: "'Extracting' in pfsense_api_pkg_install.stdout"
   when: >
-    'NOT_INSTALLED' in pfsense_api_pkg_check.stdout or
-    pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout
+    'NOT_INSTALLED' in (pfsense_api_pkg_check.stdout | default('')) or
+    pfsense_api_expected_pkg not in (pfsense_api_pkg_check.stdout | default(''))
 
 - name: Wait for pfSense API to be available
   ansible.builtin.raw: >
@@ -51,11 +51,14 @@
   changed_when: false
   failed_when: false
   register: pfsense_api_wait
+  when: not ansible_check_mode
 
 - name: Verify pfSense API responded
   ansible.builtin.fail:
     msg: "pfSense API did not respond after 150 seconds"
-  when: pfsense_api_wait.rc != 0
+  when:
+    - not ansible_check_mode
+    - (pfsense_api_wait.rc | default(0)) != 0
 
 - name: Verify API key authentication is enabled
   ansible.builtin.script:
@@ -64,27 +67,32 @@
   register: pfsense_api_enable_keyauth
   changed_when: false
   failed_when: "'OK' not in pfsense_api_enable_keyauth.stdout"
+  when: not ansible_check_mode
 
 - name: Check if API key file already exists
   ansible.builtin.raw: >
     test -f /var/db/pfsense_api_key && cat /var/db/pfsense_api_key || echo "NOKEY"
   register: pfsense_api_existing_key
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Validate existing API key
   ansible.builtin.script:
-    cmd: pfsense_api_setup.py validate-key "{{ pfsense_api_existing_key.stdout | trim }}"
+    cmd: pfsense_api_setup.py validate-key "{{ pfsense_api_existing_key.stdout | default('') | trim }}"
     executable: /usr/local/bin/python3.11
   register: pfsense_api_key_valid
   changed_when: false
   failed_when: false
-  when: pfsense_api_existing_key.stdout | trim != "NOKEY"
+  when:
+    - not ansible_check_mode
+    - pfsense_api_existing_key.stdout | default('') | trim != "NOKEY"
 
 - name: Remove invalid API key file
   ansible.builtin.raw: rm -f /var/db/pfsense_api_key
   when:
-    - pfsense_api_existing_key.stdout | trim != "NOKEY"
+    - pfsense_api_existing_key.stdout | default('') | trim != "NOKEY"
     - "'VALID' not in (pfsense_api_key_valid.stdout | default(''))"
+    - not ansible_check_mode
   changed_when: true
 
 - name: Generate API key via pfSense REST API
@@ -92,16 +100,20 @@
     cmd: pfsense_api_setup.py generate-key "{{ pfsense_admin_password }}"
     executable: /usr/local/bin/python3.11
   register: pfsense_api_key_generated
-  when: >
-    pfsense_api_existing_key.stdout | trim == "NOKEY" or
-    'VALID' not in (pfsense_api_key_valid.stdout | default(''))
+  when:
+    - not ansible_check_mode
+    - >
+      pfsense_api_existing_key.stdout | default('') | trim == "NOKEY" or
+      'VALID' not in (pfsense_api_key_valid.stdout | default(''))
   changed_when: pfsense_api_key_generated is not skipped
 
 - name: Read API key from file
   ansible.builtin.raw: cat /var/db/pfsense_api_key
   register: pfsense_api_key_file
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Set pfSense API key fact
   ansible.builtin.set_fact:
     pfsense_api_key: "{{ pfsense_api_key_file.stdout | trim }}"
+  when: not ansible_check_mode
