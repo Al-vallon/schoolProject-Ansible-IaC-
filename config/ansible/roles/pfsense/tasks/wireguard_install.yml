@@ -46,3 +46,4 @@
   failed_when: pfsense_wg_module_check.rc != 0
   tags: [pfsense, pfsense-wireguard, wireguard]
   ignore_errors: true
+  
