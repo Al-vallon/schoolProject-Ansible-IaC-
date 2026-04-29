@@ -172,4 +172,3 @@
       Skipping tunnel interface rules because WireGuard assigned interface is not available.
   when: not (pfsense_wireguard_can_assign_interface | bool)
   tags: [pfsense, pfsense-wireguard, wireguard]
-  
