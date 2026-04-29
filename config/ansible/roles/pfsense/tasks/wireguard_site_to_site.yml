@@ -22,16 +22,16 @@
 
 - name: Check WireGuard assigned device availability
   ansible.builtin.raw: ifconfig -l
-  register: wireguard_interfaces_list
+  register: pfsense_wireguard_interfaces_list
   changed_when: false
   failed_when: false
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Compute whether WireGuard assigned device can be configured
   ansible.builtin.set_fact:
-    wireguard_can_assign_interface: >-
+    pfsense_wireguard_can_assign_interface: >-
       {{
-        (wireguard_interfaces_list.stdout | default(''))
+        (pfsense_wireguard_interfaces_list.stdout | default(''))
         | regex_search('(^|\\s)' ~ (wireguard_assigned_device | default('tun_wg0')) ~ '(\\s|$)')
         is not none
       }}
@@ -46,7 +46,7 @@
     ipv4_prefixlen: "{{ wireguard.address.split('/')[1] | int }}"
     enable: true
     state: present
-  when: wireguard_can_assign_interface | bool
+  when: pfsense_wireguard_can_assign_interface | bool
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Explain skipped WireGuard assigned interface IPv4
@@ -55,7 +55,7 @@
       Skipping interface IPv4 assignment because {{ wireguard_assigned_device | default('tun_wg0') }}
       is not present on this pfSense host. This may indicate kernel module is not loaded
       or not supported on this pfSense build.
-  when: not (wireguard_can_assign_interface | bool)
+  when: not (pfsense_wireguard_can_assign_interface | bool)
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Save desired WireGuard config on pfSense for audit/debug
@@ -88,11 +88,11 @@
     /usr/local/bin/python3.11 /usr/local/bin/pfsense_api_wireguard.py apply
     /tmp/wireguard_ansible_desired.json
     --device {{ wireguard_assigned_device | default('tun_wg0') }}
-  register: wg_apply
-  changed_when: "'APPLIED' in (wg_apply.stdout|default(''))"
-  failed_when: wg_apply.rc != 0 and "'APPLIED' not in (wg_apply.stdout|default(''))"
+  register: pfsense_wg_apply
+  changed_when: "'APPLIED' in (pfsense_wg_apply.stdout|default(''))"
+  failed_when: pfsense_wg_apply.rc != 0 and "'APPLIED' not in (pfsense_wg_apply.stdout|default(''))"
   become: true
-  when: not ansible_check_mode and (wireguard_can_assign_interface | bool)
+  when: not ansible_check_mode and (pfsense_wireguard_can_assign_interface | bool)
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Warn when WireGuard interface creation failed
@@ -102,7 +102,7 @@
       - "However, WireGuard assigned interface could not be created."
       - "This usually indicates kernel module incompatibility with this pfSense build."
       - "See /tmp/wireguard_ansible_desired.json for debug info."
-  when: not (wireguard_can_assign_interface | bool)
+  when: not (pfsense_wireguard_can_assign_interface | bool)
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Apply WireGuard firewall rules
@@ -143,7 +143,7 @@
     label: "{{ item.name }}"
   when:
     - item.interface != 'wan'
-    - wireguard_can_assign_interface | bool
+    - pfsense_wireguard_can_assign_interface | bool
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Apply WireGuard remote access rules
@@ -163,12 +163,12 @@
   loop_control:
     label: "{{ item.name }}"
   when:
-    - wireguard_can_assign_interface | bool
+    - pfsense_wireguard_can_assign_interface | bool
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Explain skipped WireGuard tunnel interface rules
   ansible.builtin.debug:
     msg: >-
       Skipping tunnel interface rules because WireGuard assigned interface is not available.
-  when: not (wireguard_can_assign_interface | bool)
+  when: not (pfsense_wireguard_can_assign_interface | bool)
   tags: [pfsense, pfsense-wireguard, wireguard]
