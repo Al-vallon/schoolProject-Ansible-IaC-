@@ -105,3 +105,63 @@
 - name: Set pfSense API key fact
   ansible.builtin.set_fact:
     pfsense_api_key: "{{ pfsense_api_key_file.stdout | trim }}"
+
+- name: Warn if Vault credentials are missing
+  ansible.builtin.debug:
+    msg: "vault_pfsense_password is not set; skipping pfSense API key write."
+  when: vault_pfsense_password is not defined or vault_pfsense_password | length == 0
+  tags: [pfsense]
+
+- name: Verify Vault is accessible before attempting pfSense secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/health"
+    method: GET
+    status_code: [200, 429, 472, 473, 501, 503]
+  tags: [pfsense]
+
+- name: Login to Vault for pfSense secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/{{ vault_userpass_path }}/login/{{ vault_pfsense_user }}"
+    method: POST
+    body_format: json
+    body:
+      password: "{{ vault_pfsense_password }}"
+    return_content: true
+  register: pfsense_api_vault_login
+  when: vault_pfsense_password is defined and vault_pfsense_password | length > 0
+  # no_log: true
+  tags: [pfsense]
+
+- name: Warn if Vault login failed
+  ansible.builtin.debug:
+    msg: "Vault is not available; skipping pfSense API key write."
+  when:
+    - vault_pfsense_password is defined and vault_pfsense_password | length > 0
+    - ((pfsense_api_vault_login | default({})).status | default(0)) != 200
+  tags: [pfsense]
+
+- name: Store pfSense API key in Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_pfsense_secret_path }}/{{ inventory_hostname }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ pfsense_api_vault_login.json.auth.client_token }}"
+    body_format: json
+    body:
+      data:
+        name: "{{ inventory_hostname }}"
+        host: "{{ pfsense_wan_ip | default(ansible_host | default('')) }}"
+        api_key: "{{ pfsense_api_key }}"
+  register: pfsense_api_vault_write
+  when: ((pfsense_api_vault_login | default({})).status | default(0)) == 200
+  failed_when: false
+  no_log: true
+  tags: [pfsense]
+
+- name: Warn if Vault write failed
+  ansible.builtin.debug:
+    msg: "Vault write failed; pfSense API key was not stored."
+  when:
+    - ((pfsense_api_vault_login | default({})).status | default(0)) == 200
+    - pfsense_api_vault_write.status | default(0) not in [200, 204]
+  tags: [pfsense]
