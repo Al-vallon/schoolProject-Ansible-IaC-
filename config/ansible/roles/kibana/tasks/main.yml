@@ -27,75 +27,48 @@
     'Started' in kibana_docker_compose_output.stderr or
     'Recreated' in kibana_docker_compose_output.stderr
 
-- name: Build Kibana secret payload
-  ansible.builtin.set_fact:
-    kibana_vault_payload:
-      username: "{{ kibana_username }}"
-      password: "{{ kibana_password }}"
-  when:
-    - kibana_username is defined
-    - kibana_password is defined
-  no_log: true
-  tags: [kibana]
 
-- name: Warn if Kibana credentials are missing
-  ansible.builtin.debug:
-    msg: "Kibana credentials are missing; skipping Vault write."
-  when: kibana_vault_payload is not defined
-  tags: [kibana]
+- name: Fail if Vault credentials are missing
+  ansible.builtin.fail:
+    msg: "vault_kibana_password is not set"
+  when: vault_kibana_password is not defined or vault_kibana_password | length == 0
 
-- name: Warn if Vault write credentials are missing
-  ansible.builtin.debug:
-    msg: "vault_kibana_password is not set; skipping Kibana secret write."
-  when:
-    - kibana_vault_payload is defined
-    - vault_kibana_password is not defined or vault_kibana_password | length == 0
-  tags: [kibana]
-
-- name: Login to Vault for Kibana secret write
+- name: Verify Vault is accessible before attempting kibana secret write
   ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/auth/{{ vault_userpass_path }}/login/{{ vault_kibana_user }}"
+    url: "{{ vault_addr }}/v1/sys/health"
+    method: GET
+    status_code: [200]
+  register: kibana_vault_health
+  failed_when: false
+
+- name: Warn if Vault not accessible
+  ansible.builtin.debug:
+    msg: "[WARNING] Vault is not available; skipping kibana secrets write."
+  when:
+    - (kibana_vault_health.status | default(0)) != 200
+
+- name: Login to Vault for kibana secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/userpass/login/{{ vault_kibana_user }}"
     method: POST
     body_format: json
     body:
       password: "{{ vault_kibana_password }}"
     return_content: true
-  register: kibana_vault_write_login
+  register: kibana_vault_login
   when:
-    - kibana_vault_payload is defined
-    - vault_kibana_password is defined and vault_kibana_password | length > 0
-  failed_when: false
+    - (kibana_vault_health.status | default(0)) == 200
   no_log: true
-  tags: [kibana]
 
-- name: Warn if Vault login failed
-  ansible.builtin.debug:
-    msg: "Vault is not available; skipping Kibana secret write."
-  when:
-    - kibana_vault_payload is defined
-    - vault_kibana_password is defined and vault_kibana_password | length > 0
-    - ((kibana_vault_write_login | default({})).status | default(0)) != 200
-  tags: [kibana]
-
-- name: Store Kibana secrets in Vault
+- name: Store kibana secrets in Vault
   ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_kibana_secret_path }}"
+    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_kibana_secret_path }}/{{ inventory_hostname }}"
     method: POST
     headers:
-      X-Vault-Token: "{{ kibana_vault_write_login.json.auth.client_token }}"
+      X-Vault-Token: "{{ kibana_vault_login.json.auth.client_token }}"
     body_format: json
     body:
-      data: "{{ kibana_vault_payload }}"
-  register: kibana_vault_write
-  when: ((kibana_vault_write_login | default({})).status | default(0)) == 200
-  failed_when: false
-  no_log: true
-  tags: [kibana]
-
-- name: Warn if Vault write failed
-  ansible.builtin.debug:
-    msg: "Vault write failed; Kibana secrets were not stored."
+      data: [] # No data yet, see netbox task for an example
   when:
-    - ((kibana_vault_write_login | default({})).status | default(0)) == 200
-    - (kibana_vault_write.status | default(0)) not in [200, 204]
-  tags: [kibana]
+    - (kibana_vault_login.status | default(0)) == 200
+  no_log: true

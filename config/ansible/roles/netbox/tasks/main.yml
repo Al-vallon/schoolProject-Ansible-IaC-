@@ -1,126 +1,12 @@
 ---
 # Deploy Netbox via Docker Compose with pfSense sync plugin
 
-- name: Warn if Vault credentials are missing
-  ansible.builtin.debug:
-    msg: "vault_netbox_password is not set; Vault reads will be skipped."
-  when: vault_netbox_password is not defined or vault_netbox_password | length == 0
-  tags: [netbox]
-
-- name: Login to Vault for Netbox secrets
-  ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/auth/{{ vault_userpass_path }}/login/{{ vault_netbox_user }}"
-    method: POST
-    body_format: json
-    body:
-      password: "{{ vault_netbox_password }}"
-    return_content: true
-  register: netbox_vault_login
-  when: vault_netbox_password is defined and vault_netbox_password | length > 0
-  failed_when: false
-  no_log: true
-  tags: [netbox]
-
-- name: Set Vault login status
-  ansible.builtin.set_fact:
-    netbox_vault_login_ok: "{{ ((netbox_vault_login | default({})).status | default(0)) == 200 }}"
-  tags: [netbox]
-
-- name: Warn if Vault login failed
-  ansible.builtin.debug:
-    msg: "Vault is not available; Netbox will use local secrets."
-  when:
-    - vault_netbox_password is defined and vault_netbox_password | length > 0
-    - not netbox_vault_login_ok
-  tags: [netbox]
-
-- name: Load Netbox secrets from Vault
-  ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_netbox_secret_path }}"
-    method: GET
-    headers:
-      X-Vault-Token: "{{ netbox_vault_login.json.auth.client_token }}"
-    return_content: true
-  register: netbox_vault_secrets_response
-  when: netbox_vault_login_ok
-  failed_when: false
-  no_log: true
-  tags: [netbox]
-
-- name: Build Netbox secret payload
-  ansible.builtin.set_fact:
-    netbox_vault_payload:
-      db_password: "{{ netbox_db_password }}"
-      redis_password: "{{ netbox_redis_password }}"
-      secret_key: "{{ netbox_secret_key }}"
-      superuser_password: "{{ netbox_superuser_password }}"
-      superuser_api_token: "{{ netbox_superuser_api_token }}"
-  when:
-    - netbox_db_password is defined
-    - netbox_redis_password is defined
-    - netbox_secret_key is defined
-    - netbox_superuser_password is defined
-    - netbox_superuser_api_token is defined
-  no_log: true
-  tags: [netbox]
-
-- name: Warn if Vault write credentials are missing
-  ansible.builtin.debug:
-    msg: "vault_netbox_password is not set; skipping Netbox secret write."
-  when:
-    - vault_netbox_password is not defined or vault_netbox_password | length == 0
-  tags: [netbox]
-
-- name: Verify Vault is accessible before attempting Netbox secret write
-  ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/sys/health"
-    method: GET
-    status_code: [200, 429, 472, 473, 501, 503]
-  tags: [netbox]
-
-- name: Login to Vault for Netbox secret write
-  ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/auth/{{ vault_userpass_path }}/login/{{ vault_netbox_user }}"
-    method: POST
-    body_format: json
-    body:
-      password: "{{ vault_netbox_password }}"
-    return_content: true
-  register: netbox_vault_write_login
-  when:
-    - netbox_vault_payload is defined
-    - vault_netbox_password is defined and vault_netbox_password | length > 0
-  no_log: true
-  tags: [netbox]
-
-- name: Store Netbox secrets in Vault
-  ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_netbox_secret_path }}"
-    method: POST
-    headers:
-      X-Vault-Token: "{{ netbox_vault_write_login.json.auth.client_token }}"
-    body_format: json
-    body:
-      data:
-        db_password: "{{ netbox_db_password }}"
-        redis_password: "{{ netbox_redis_password }}"
-        secret_key: "{{ netbox_secret_key }}"
-        superuser_username: "admin"
-        superuser_password: "{{ netbox_superuser_password }}"
-        superuser_api_token: "{{ netbox_superuser_api_token }}"
-  register: netbox_vault_write
-  when: ((netbox_vault_write_login | default({})).status | default(0)) == 200
-  failed_when: false
-  no_log: true
-  tags: [netbox]
-
 - name: Warn if Vault write failed
   ansible.builtin.debug:
     msg: "Vault write failed; Netbox secrets were not stored."
   when:
     - ((netbox_vault_write_login | default({})).status | default(0)) == 200
     - (netbox_vault_write.status | default(0)) not in [200, 204]
-  tags: [netbox]
 
 - name: Create Netbox directories
   ansible.builtin.file:
@@ -202,3 +88,54 @@
   ansible.builtin.fail:
     msg: "Netbox did not become ready in time"
   when: netbox_health.status is not defined or netbox_health.status != 200
+
+- name: Fail if Vault credentials are missing
+  ansible.builtin.fail:
+    msg: "vault_netbox_password is not set"
+  when: vault_netbox_password is not defined or vault_netbox_password | length == 0
+
+- name: Verify Vault is accessible before attempting netbox secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/health"
+    method: GET
+    status_code: [200]
+  register: netbox_vault_health
+  failed_when: false
+
+- name: Warn if Vault not accessible
+  ansible.builtin.debug:
+    msg: "[WARNING] Vault is not available; skipping netbox secrets write."
+  when:
+    - (netbox_vault_health.status | default(0)) != 200
+
+- name: Login to Vault for netbox secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/userpass/login/{{ vault_netbox_user }}"
+    method: POST
+    body_format: json
+    body:
+      password: "{{ vault_netbox_password }}"
+    return_content: true
+  register: netbox_vault_login
+  when:
+    - (netbox_vault_health.status | default(0)) == 200
+  no_log: true
+
+- name: Store netbox secrets in Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_netbox_secret_path }}/{{ inventory_hostname }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ netbox_vault_login.json.auth.client_token }}"
+    body_format: json
+    body:
+      data:
+        db_password: "{{ netbox_db_password }}"
+        redis_password: "{{ netbox_redis_password }}"
+        secret_key: "{{ netbox_secret_key }}"
+        superuser_username: "admin"
+        superuser_password: "{{ netbox_superuser_password }}"
+        superuser_api_token: "{{ netbox_superuser_api_token }}"
+  when:
+    - (netbox_vault_login.status | default(0)) == 200
+  no_log: true

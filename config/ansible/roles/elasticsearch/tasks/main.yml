@@ -34,75 +34,47 @@
     'Started' in elasticsearch_docker_compose_output.stderr or
     'Recreated' in elasticsearch_docker_compose_output.stderr
 
-- name: Build Elasticsearch secret payload
-  ansible.builtin.set_fact:
-    elasticsearch_vault_payload:
-      username: "{{ elasticsearch_username }}"
-      password: "{{ elasticsearch_password }}"
-  when:
-    - elasticsearch_username is defined
-    - elasticsearch_password is defined
-  no_log: true
-  tags: [elasticsearch]
+- name: Fail if Vault credentials are missing
+  ansible.builtin.fail:
+    msg: "vault_elasticsearch_password is not set"
+  when: vault_elasticsearch_password is not defined or vault_elasticsearch_password | length == 0
 
-- name: Warn if Elasticsearch credentials are missing
-  ansible.builtin.debug:
-    msg: "Elasticsearch credentials are missing; skipping Vault write."
-  when: elasticsearch_vault_payload is not defined
-  tags: [elasticsearch]
-
-- name: Warn if Vault write credentials are missing
-  ansible.builtin.debug:
-    msg: "vault_elasticsearch_password is not set; skipping Elasticsearch secret write."
-  when:
-    - elasticsearch_vault_payload is defined
-    - vault_elasticsearch_password is not defined or vault_elasticsearch_password | length == 0
-  tags: [elasticsearch]
-
-- name: Login to Vault for Elasticsearch secret write
+- name: Verify Vault is accessible before attempting elasticsearch secret write
   ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/auth/{{ vault_userpass_path }}/login/{{ vault_elasticsearch_user }}"
+    url: "{{ vault_addr }}/v1/sys/health"
+    method: GET
+    status_code: [200]
+  register: elasticsearch_vault_health
+  failed_when: false
+
+- name: Warn if Vault not accessible
+  ansible.builtin.debug:
+    msg: "[WARNING] Vault is not available; skipping elasticsearch secrets write."
+  when:
+    - (elasticsearch_vault_health.status | default(0)) != 200
+
+- name: Login to Vault for elasticsearch secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/userpass/login/{{ vault_elasticsearch_user }}"
     method: POST
     body_format: json
     body:
       password: "{{ vault_elasticsearch_password }}"
     return_content: true
-  register: elasticsearch_vault_write_login
+  register: elasticsearch_vault_login
   when:
-    - elasticsearch_vault_payload is defined
-    - vault_elasticsearch_password is defined and vault_elasticsearch_password | length > 0
-  failed_when: false
+    - (elasticsearch_vault_health.status | default(0)) == 200
   no_log: true
-  tags: [elasticsearch]
 
-- name: Warn if Vault login failed
-  ansible.builtin.debug:
-    msg: "Vault is not available; skipping Elasticsearch secret write."
-  when:
-    - elasticsearch_vault_payload is defined
-    - vault_elasticsearch_password is defined and vault_elasticsearch_password | length > 0
-    - ((elasticsearch_vault_write_login | default({})).status | default(0)) != 200
-  tags: [elasticsearch]
-
-- name: Store Elasticsearch secrets in Vault
+- name: Store elasticsearch secrets in Vault
   ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_elasticsearch_secret_path }}"
+    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_elasticsearch_secret_path }}/{{ inventory_hostname }}"
     method: POST
     headers:
-      X-Vault-Token: "{{ elasticsearch_vault_write_login.json.auth.client_token }}"
+      X-Vault-Token: "{{ elasticsearch_vault_login.json.auth.client_token }}"
     body_format: json
     body:
-      data: "{{ elasticsearch_vault_payload }}"
-  register: elasticsearch_vault_write
-  when: ((elasticsearch_vault_write_login | default({})).status | default(0)) == 200
-  failed_when: false
-  no_log: true
-  tags: [elasticsearch]
-
-- name: Warn if Vault write failed
-  ansible.builtin.debug:
-    msg: "Vault write failed; Elasticsearch secrets were not stored."
+      data: [] # No data yet, see netbox task for an example
   when:
-    - ((elasticsearch_vault_write_login | default({})).status | default(0)) == 200
-    - (elasticsearch_vault_write.status | default(0)) not in [200, 204]
-  tags: [elasticsearch]
+    - (elasticsearch_vault_login.status | default(0)) == 200
+  no_log: true
