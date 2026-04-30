@@ -1,7 +1,7 @@
 ---
 # Deploy HashiCorp Vault via Docker Compose
 
-- name: Create Vault directories
+- name: Create Vault base directories
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
@@ -11,6 +11,19 @@
   loop:
     - "{{ services_base_dir }}/vault"
     - "{{ vault_config_dir }}"
+  tags: [vault]
+
+- name: Create Vault data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "100"
+    group: "100"
+    mode: "0700"
+  loop:
+    - "{{ vault_data_dir }}"
+    - "{{ vault_logs_dir }}"
+  tags: [vault]
 
 - name: Deploy Vault configuration
   ansible.builtin.template:
@@ -20,6 +33,7 @@
     group: root
     mode: "0644"
   notify: Restart Vault
+  tags: [vault]
 
 - name: Deploy Vault docker-compose file
   ansible.builtin.template:
@@ -29,19 +43,351 @@
     group: root
     mode: "0644"
   notify: Restart Vault
+  tags: [vault]
 
 - name: Start Vault with Docker Compose
   ansible.builtin.command:
     cmd: docker compose up -d
     chdir: "{{ services_base_dir }}/vault"
   changed_when: false
+  tags: [vault]
 
 - name: Wait for Vault to be ready
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ vault_port }}/v1/sys/health"
     method: GET
-    status_code: [200, 429, 472, 473, 501]
+    status_code: [200, 429, 472, 473, 501, 503]
   register: vault_health
   retries: 10
   delay: 5
-  until: vault_health.status in [200, 429, 472, 473, 501]
+  until: vault_health.status in [200, 429, 472, 473, 501, 503]
+  tags: [vault]
+
+- name: Fetch Vault status
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/health"
+    method: GET
+    status_code: [200, 429, 472, 473, 501, 503]
+    return_content: true
+  register: vault_status
+  tags: [vault]
+
+- name: Debug Vault health
+  ansible.builtin.debug:
+    msg: >-
+      Vault status={{ vault_status.status | default('n/a') }},
+      initialized={{ vault_status.json.initialized | default('n/a') }},
+      sealed={{ vault_status.json.sealed | default('n/a') }}
+  tags: [vault]
+
+- name: Check Vault init file
+  ansible.builtin.stat:
+    path: "{{ vault_init_file }}"
+  register: vault_init_file_stat
+  tags: [vault]
+
+- name: Load Vault init data
+  ansible.builtin.slurp:
+    path: "{{ vault_init_file }}"
+  when: vault_init_file_stat.stat.exists
+  register: vault_init_file_raw
+  no_log: true
+  tags: [vault]
+
+- name: Parse Vault init data
+  ansible.builtin.set_fact:
+    vault_init_data: "{{ vault_init_file_raw.content | b64decode | from_json }}"
+  when: vault_init_file_stat.stat.exists
+  no_log: true
+  tags: [vault]
+
+- name: Debug Vault init file summary
+  ansible.builtin.debug:
+    msg: >-
+      init_file_exists={{ vault_init_file_stat.stat.exists | default(false) }},
+      keys_base64_count={{ (vault_init_data.get('keys_base64', []) | default([])) | length }},
+      keys_count={{ (vault_init_data.get('keys', []) | default([])) | length }},
+      root_token_present={{ (vault_init_data.root_token | default('')) != '' }}
+  tags: [vault]
+
+- name: Warn if Vault is uninitialized with an existing init file
+  ansible.builtin.debug:
+    msg: "Vault reports uninitialized but an init file exists; re-initializing and overwriting init file."
+  when:
+    - vault_status.status == 501
+    - vault_init_file_stat.stat.exists
+  tags: [vault]
+
+- name: Initialize Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/init"
+    method: POST
+    body_format: json
+    body:
+      secret_shares: 1
+      secret_threshold: 1
+    status_code: [200, 400]
+    return_content: true
+  register: vault_init
+  when: vault_status.status == 501
+  no_log: true
+  tags: [vault]
+
+- name: Debug Vault init status
+  ansible.builtin.debug:
+    msg: "Vault init status={{ vault_init.status | default('skipped') }}"
+  when: vault_init is defined
+  tags: [vault]
+
+- name: Debug Vault init errors
+  ansible.builtin.debug:
+    msg: >-
+      {{ vault_init.json.errors
+         | default(vault_init.msg
+         | default(vault_init.content
+         | default('no details'))) }}
+  when:
+    - vault_init is defined
+    - (vault_init.status | default(0)) != 200
+  tags: [vault]
+
+- name: Persist Vault init data
+  ansible.builtin.copy:
+    content: "{{ vault_init.json | to_nice_json }}"
+    dest: "{{ vault_init_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when:
+    - vault_init is defined
+    - vault_init.json is defined
+    - (vault_init.status | default(0)) == 200
+  no_log: true
+  tags: [vault]
+
+- name: Set Vault bootstrap facts
+  ansible.builtin.set_fact:
+    vault_init_data: "{{ vault_init.json }}"
+  when:
+    - vault_init is defined
+    - vault_init.json is defined
+    - (vault_init.status | default(0)) == 200
+  no_log: true
+  tags: [vault]
+
+- name: Normalize Vault init data
+  ansible.builtin.set_fact:
+    vault_init_data: "{{ vault_init_data | default({}) }}"
+  tags: [vault]
+
+- name: Ensure Vault credentials are available
+  ansible.builtin.set_fact:
+    vault_root_token: "{{ vault_init_data.root_token | default(vault_root_token | default('', true), true) }}"
+    vault_unseal_key: >-
+      {{ ((vault_init_data.get('keys_base64', []) | default([]))
+          + (vault_init_data.get('keys', []) | default([])))
+         | first
+         | default(vault_unseal_key | default('', true)) }}
+  no_log: true
+  tags: [vault]
+
+- name: Debug Vault credential presence
+  ansible.builtin.debug:
+    msg: >-
+      root_token_present={{ (vault_root_token | default('')) != '' }},
+      unseal_key_present={{ (vault_unseal_key | default('')) != '' }}
+  tags: [vault]
+
+- name: Fail if Vault token or unseal key missing
+  ansible.builtin.fail:
+    msg: "Vault is initialized but no root token/unseal key found. Set vault_root_token and vault_unseal_key or provide {{ vault_init_file }}."
+  when:
+    - (vault_root_token | default('')) == '' or (vault_unseal_key | default('')) == ''
+  tags: [vault]
+
+- name: Unseal Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/unseal"
+    method: POST
+    body_format: json
+    body:
+      key: "{{ vault_unseal_key }}"
+    status_code: [200, 204]
+  when:
+    - (vault_unseal_key | default('')) != ''
+  no_log: true
+  tags: [vault]
+
+- name: Wait for Vault to be unsealed
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/health"
+    method: GET
+    status_code: [200, 429, 501, 503]
+    return_content: true
+  register: vault_unseal_status
+  retries: 10
+  delay: 3
+  until:
+    - vault_unseal_status.status == 501 or vault_unseal_status.status in [200, 429]
+    - vault_unseal_status.status == 501 or not (vault_unseal_status.json.sealed | default(true))
+  failed_when: false
+  tags: [vault]
+
+- name: Set Vault unseal status
+  ansible.builtin.set_fact:
+    vault_unsealed_ok: "{{ vault_unseal_status.status | default(0) in [200, 429] and not (vault_unseal_status.json.sealed | default(true)) }}"
+  tags: [vault]
+
+- name: Fail if Vault is still sealed
+  ansible.builtin.fail:
+    msg: "Vault is sealed, unavailable, or not initialized; cannot continue Vault configuration."
+  when: not vault_unsealed_ok
+  tags: [vault]
+
+- name: List Vault mounts
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/mounts"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ vault_root_token }}"
+    return_content: true
+  register: vault_mounts
+  no_log: true
+  when: vault_unsealed_ok
+  tags: [vault]
+
+- name: Enable KV v2 engine
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/mounts/{{ vault_kv_mount }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_root_token }}"
+    body_format: json
+    body:
+      type: kv
+      options:
+        version: "2"
+    status_code: [200, 204]
+  when:
+    - vault_unsealed_ok
+    - vault_mounts.json is defined
+    - (vault_kv_mount + '/') not in vault_mounts.json
+  no_log: true
+  tags: [vault]
+
+- name: List Vault auth methods
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/auth"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ vault_root_token }}"
+    return_content: true
+  register: vault_auths
+  no_log: true
+  when: vault_unsealed_ok
+  tags: [vault]
+
+- name: Enable userpass auth
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/auth/{{ vault_userpass_path }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_root_token }}"
+    body_format: json
+    body:
+      type: userpass
+    status_code: [200, 204]
+  when:
+    - vault_unsealed_ok
+    - vault_auths.json is defined
+    - (vault_userpass_path + '/') not in vault_auths.json
+  no_log: true
+  tags: [vault]
+
+- name: Fail if Vault netbox credentials missing
+  ansible.builtin.fail:
+    msg: "vault_netbox_password is not set; skipping netbox user setup."
+  when: vault_netbox_password is not defined or vault_netbox_password | length == 0
+  tags: [vault]
+
+- name: Fail if Vault reader credentials missing
+  ansible.builtin.fail:
+    msg: "vault_reader_password is not set; skipping reader user setup."
+  when: vault_reader_password is not defined or vault_reader_password | length == 0
+  tags: [vault]
+
+- name: Fail if Vault pfsense credentials missing
+  ansible.builtin.fail:
+    msg: "vault_pfsense_password is not set; skipping pfsense user setup."
+  when: vault_pfsense_password is not defined or vault_pfsense_password | length == 0
+  tags: [vault]
+
+- name: Fail if Vault kibana credentials missing
+  ansible.builtin.fail:
+    msg: "vault_kibana_password is not set; skipping kibana user setup."
+  when: vault_kibana_password is not defined or vault_kibana_password | length == 0
+  tags: [vault]
+
+- name: Fail if Vault elasticsearch credentials missing
+  ansible.builtin.fail:
+    msg: "vault_elasticsearch_password is not set; skipping elasticsearch user setup."
+  when: vault_elasticsearch_password is not defined or vault_elasticsearch_password | length == 0
+  tags: [vault]
+
+- name: Configure Vault policies from templates
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/policies/acl/{{ item.name }}"
+    method: PUT
+    headers:
+      X-Vault-Token: "{{ vault_root_token }}"
+    body_format: json
+    body:
+      policy: "{{ lookup('ansible.builtin.template', item.template) }}"
+    status_code: [200, 204]
+  loop:
+    - name: read-all-secrets
+      template: policies/read-all-secrets.hcl.j2
+    - name: pfsense-secrets
+      template: policies/pfsense-secrets.hcl.j2
+    - name: kibana-secrets
+      template: policies/kibana-secrets.hcl.j2
+    - name: elasticsearch-secrets
+      template: policies/elasticsearch-secrets.hcl.j2
+    - name: netbox-secrets
+      template: policies/netbox-secrets.hcl.j2
+  no_log: true
+  when: vault_unsealed_ok
+  tags: [vault]
+
+- name: Configure Vault userpass users
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/auth/{{ vault_userpass_path }}/users/{{ item.name }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_root_token }}"
+    body_format: json
+    body:
+      password: "{{ item.password }}"
+      policies: "{{ item.policies }}"
+    status_code: [200, 204]
+  loop:
+    - name: "{{ vault_reader_user }}"
+      password: "{{ vault_reader_password }}"
+      policies: "read-all-secrets"
+    - name: "{{ vault_netbox_user }}"
+      password: "{{ vault_netbox_password }}"
+      policies: "netbox-secrets"
+    - name: "{{ vault_pfsense_user }}"
+      password: "{{ vault_pfsense_password }}"
+      policies: "pfsense-secrets"
+    - name: "{{ vault_kibana_user }}"
+      password: "{{ vault_kibana_password }}"
+      policies: "kibana-secrets"
+    - name: "{{ vault_elasticsearch_user }}"
+      password: "{{ vault_elasticsearch_password }}"
+      policies: "elasticsearch-secrets"
+  when:
+    - vault_unsealed_ok
+    - item.password | length > 0
+  no_log: true
+  tags: [vault]

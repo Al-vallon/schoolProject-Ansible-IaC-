@@ -1,58 +1,16 @@
 ---
 # Main playbook to deploy services via Docker Compose on Ubuntu
 
-- name: Bastion
-  hosts: bastion_hosts
-  become: true
-
-  pre_tasks:
-    - name: Update apt cache
-      ansible.builtin.apt:
-        update_cache: true
-        cache_valid_time: 3600
-
-  roles:
-    - role: docker
-
-- name: Master Chief Machine Setup
-  hosts: master_chief_hosts
-  become: true
-
-  pre_tasks:
-    - name: Update apt cache
-      ansible.builtin.apt:
-        update_cache: true
-        cache_valid_time: 3600
-
-  roles:
-    - role: docker
-    - role: vault
-    # - role: netbox
-
-- name: Slave Management Setup
-  hosts: slave_management_hosts
-  become: true
-
-  pre_tasks:
-    - name: Update apt cache
-      ansible.builtin.apt:
-        update_cache: true
-        cache_valid_time: 3600
-
-  roles:
-    - role: docker
-    - role: kibana
-    - role: elasticsearch
-
 - name: PfSense Firewall Configuration
   hosts: firewalls
   gather_facts: false
 
   roles:
     - role: pfsense
+      tags: [pfsense]
 
-- name: Slave Chief Setup
-  hosts: slave_chief_hosts
+- name: Base VM Setup
+  hosts: bastion_hosts:master_chief_hosts:slave_management_hosts:slave_chief_hosts
   become: true
 
   pre_tasks:
@@ -63,4 +21,40 @@
 
   roles:
     - role: docker
+      tags: [docker, vault, netbox, kibana, elasticsearch]
+
+- name: Vault Setup
+  hosts: slave_chief_hosts
+  become: true
+
+  roles:
+    - role: vault
+      tags: [vault]
+
+# After the Vault setup so it can add the token to the vault
+- name: PfSense API
+  hosts: firewalls
+  gather_facts: false
+
+  roles:
+    - role: pfsense_api
+      tags: [pfsense]
+
+# Other roles
+- name: Elastic Stack Setup
+  hosts: slave_management_hosts
+  become: true
+
+  roles:
+    - role: kibana
+      tags: [kibana]
+    - role: elasticsearch
+      tags: [elasticsearch]
+
+- name: Netbox Setup
+  hosts: slave_chief_hosts
+  become: true
+
+  roles:
     - role: netbox
+      tags: [netbox]
