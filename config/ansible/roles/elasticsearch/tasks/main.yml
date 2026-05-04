@@ -33,3 +33,48 @@
     'Created' in elasticsearch_docker_compose_output.stderr or
     'Started' in elasticsearch_docker_compose_output.stderr or
     'Recreated' in elasticsearch_docker_compose_output.stderr
+
+- name: Fail if Vault credentials are missing
+  ansible.builtin.fail:
+    msg: "vault_elasticsearch_password is not set"
+  when: vault_elasticsearch_password is not defined or vault_elasticsearch_password | length == 0
+
+- name: Verify Vault is accessible before attempting elasticsearch secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/health"
+    method: GET
+    status_code: [200]
+  register: elasticsearch_vault_health
+  failed_when: false
+
+- name: Warn if Vault not accessible
+  ansible.builtin.debug:
+    msg: "[WARNING] Vault is not available; skipping elasticsearch secrets write."
+  when:
+    - (elasticsearch_vault_health.status | default(0)) != 200
+
+- name: Login to Vault for elasticsearch secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/userpass/login/{{ vault_elasticsearch_user }}"
+    method: POST
+    body_format: json
+    body:
+      password: "{{ vault_elasticsearch_password }}"
+    return_content: true
+  register: elasticsearch_vault_login
+  when:
+    - (elasticsearch_vault_health.status | default(0)) == 200
+  no_log: true
+
+- name: Store elasticsearch secrets in Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_elasticsearch_secret_path }}/{{ inventory_hostname }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ elasticsearch_vault_login.json.auth.client_token }}"
+    body_format: json
+    body:
+      data: [] # No data yet, see netbox task for an example
+  when:
+    - (elasticsearch_vault_login.status | default(0)) == 200
+  no_log: true

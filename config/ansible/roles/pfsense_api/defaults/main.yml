@@ -1,0 +1,2 @@
+# pfSense API package URL
+pfsense_api_pkg_url: "https://github.com/jaredhendrickson13/pfsense-api/releases/latest/download/pfSense-2.8.1-pkg-RESTAPI.pkg"

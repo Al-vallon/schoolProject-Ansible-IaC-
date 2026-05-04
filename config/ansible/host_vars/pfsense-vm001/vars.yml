@@ -32,20 +32,25 @@ pfsense_dns_resolver:
   hosts:
     - host: netbox
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
       descr: "Netbox"
+
+    - host: vault
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      descr: "Vault temporaraire pour pas embêter cluster 1"
 
     - host: filebeat
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
       descr: "Filebeat"
 
     - host: kibana
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
       descr: "Kibana"
 
     - host: elastic
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
       descr: "ElasticSearch"

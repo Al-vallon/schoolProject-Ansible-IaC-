@@ -5,11 +5,6 @@ pfsense_aliases:
     address: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
     descr: "Private Networks"
 
-# pfSense API package URL
-# Find the right .pkg for your pfSense version at:
-# https://github.com/jaredhendrickson13/pfsense-api/releases
-pfsense_api_pkg_url: "https://github.com/jaredhendrickson13/pfsense-api/releases/latest/download/pfSense-2.8.1-pkg-RESTAPI.pkg"
-
 # System
 pfsense_system:
   hostname: pfSense

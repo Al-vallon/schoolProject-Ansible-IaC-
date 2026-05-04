@@ -5,36 +5,32 @@
 
 - name: Configure system settings
   ansible.builtin.import_tasks: system.yml
-  tags: [pfsense, pfsense-system]
+  tags: [pfsense]
 
 - name: Configure DNS Resolver
   ansible.builtin.import_tasks: dns_resolver.yml
-  tags: [pfsense, pfsense-dns-resolver]
+  tags: [pfsense]
 
 - name: Configure VLANs
   ansible.builtin.import_tasks: vlans.yml
-  tags: [pfsense, pfsense-vlans]
+  tags: [pfsense]
 
 - name: Configure interfaces
   ansible.builtin.import_tasks: interfaces.yml
-  tags: [pfsense, pfsense-interfaces]
+  tags: [pfsense]
 
 - name: Configure gateway
   ansible.builtin.import_tasks: gateway.yml
-  tags: [pfsense, pfsense-gateway]
+  tags: [pfsense]
 
 - name: Configure DHCP
   ansible.builtin.import_tasks: dhcp.yml
-  tags: [pfsense, pfsense-dhcp]
+  tags: [pfsense]
 
 - name: Configure NAT rules
   ansible.builtin.import_tasks: nat.yml
-  tags: [pfsense, pfsense-nat]
+  tags: [pfsense]
 
 - name: Configure firewall rules
   ansible.builtin.import_tasks: firewall.yml
-  tags: [pfsense, pfsense-firewall]
-
-- name: Install and configure pfSense API
-  ansible.builtin.import_tasks: api.yml
-  tags: [pfsense, pfsense-api]
+  tags: [pfsense]
