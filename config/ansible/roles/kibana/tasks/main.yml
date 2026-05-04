@@ -11,13 +11,162 @@
     state: directory
     mode: '0755'
 
+# ────────────────────────────────────────────
+# ElastAlert2 — répertoires et fichiers config
+# ────────────────────────────────────────────
+- name: Create ElastAlert2 directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - /opt/kibana/elastalert
+    - /opt/kibana/elastalert/rules
+
+- name: Copy ElastAlert2 config
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/config.yaml
+    mode: '0644'
+    content: |
+      es_host: 172.17.0.1
+      es_port: 9200
+      use_ssl: false
+      verify_certs: false
+      rules_folder: /opt/elastalert/rules
+      run_every:
+        minutes: 1
+      buffer_time:
+        minutes: 15
+      writeback_index: elastalert
+      alert_time_limit:
+        days: 2
+
+- name: Copy rule — SSH brute force
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/ssh_brute_force.yml
+    mode: '0644'
+    content: |
+      name: SSH Brute Force Detection
+      type: frequency
+      index: filebeat-*
+      num_events: 5
+      timeframe:
+        minutes: 2
+      filter:
+        - query:
+            query_string:
+              query: 'system.auth.ssh.event:"Failed"'
+      alert:
+        - debug
+      alert_text: |
+        SSH brute force détecté sur {0} !
+        IP source    : {1}
+        Utilisateur  : {2}
+        Tentatives   : {3}
+      alert_text_args:
+        - beat.hostname
+        - system.auth.ssh.ip
+        - system.auth.user
+        - num_hits
+
+- name: Copy rule — pfSense WAN blocks
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/pfsense_blocks.yml
+    mode: '0644'
+    content: |
+      name: pfSense Block Storm WAN
+      type: frequency
+      index: pfsense-logs-*
+      num_events: 20
+      timeframe:
+        minutes: 5
+      filter:
+        - query:
+            query_string:
+              query: 'action:"block" AND interface:"WAN"'
+      alert:
+        - debug
+      alert_text: |
+        Pic de blocages pfSense WAN détecté !
+        Nombre d'événements : {0}
+        Fenêtre de temps    : 5 minutes
+      alert_text_args:
+        - num_hits
+
+- name: Copy rule — Elasticsearch cluster RED
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/es_cluster_red.yml
+    mode: '0644'
+    content: |
+      name: Elasticsearch Cluster RED
+      type: any
+      index: .monitoring-es-*
+      filter:
+        - query:
+            query_string:
+              query: 'cluster_state.status:"red"'
+      timeframe:
+        minutes: 2
+      realert:
+        minutes: 10
+      alert:
+        - debug
+      alert_text: |
+        CRITIQUE : Cluster Elasticsearch en état RED !
+        Vérifier immédiatement les noeuds du cluster.
+
+- name: Copy rule — Elasticsearch cluster YELLOW
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/es_cluster_yellow.yml
+    mode: '0644'
+    content: |
+      name: Elasticsearch Cluster YELLOW
+      type: any
+      index: .monitoring-es-*
+      filter:
+        - query:
+            query_string:
+              query: 'cluster_state.status:"yellow"'
+      timeframe:
+        minutes: 5
+      realert:
+        minutes: 30
+      alert:
+        - debug
+      alert_text: |
+        AVERTISSEMENT : Cluster Elasticsearch en état YELLOW.
+        Des réplicas sont manquants — surveiller l'évolution.
+
+# ────────────────────────────────────────────
+# Déploiement docker-compose
+# ────────────────────────────────────────────
 - name: Copy docker-compose.yml
   ansible.builtin.copy:
     src: docker-compose.yml
     dest: /opt/kibana/docker-compose.yml
     mode: '0644'
 
-- name: Launch Kibana container
+- name: Create ElastAlert2 writeback index via Elasticsearch API
+  ansible.builtin.uri:
+    url: "http://172.17.0.1:9200/elastalert_status"
+    method: PUT
+    body_format: json
+    body:
+      settings:
+        number_of_shards: 1
+        number_of_replicas: 0
+    status_code: [200, 400]
+  register: elastalert_index_create
+  changed_when: elastalert_index_create.status == 200
+
+- name: Stop existing containers before redeploy
+  ansible.builtin.command: docker compose down
+  args:
+    chdir: "/opt/kibana"
+  failed_when: false
+  changed_when: false
+
+- name: Launch Kibana + ElastAlert2 containers
   ansible.builtin.command: docker compose up -d
   args:
     chdir: "/opt/kibana"
@@ -27,7 +176,9 @@
     'Started' in kibana_docker_compose_output.stderr or
     'Recreated' in kibana_docker_compose_output.stderr
 
-
+# ────────────────────────────────────────────
+# Vault
+# ────────────────────────────────────────────
 - name: Fail if Vault credentials are missing
   ansible.builtin.fail:
     msg: "vault_kibana_password is not set"
@@ -68,7 +219,7 @@
       X-Vault-Token: "{{ kibana_vault_login.json.auth.client_token }}"
     body_format: json
     body:
-      data: [] # No data yet, see netbox task for an example
+      data: []
   when:
     - (kibana_vault_login.status | default(0)) == 200
   no_log: true
