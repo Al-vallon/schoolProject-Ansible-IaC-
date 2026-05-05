@@ -1,0 +1,104 @@
+---
+# Configure WireGuard user access tunnel
+# Phase 2: user access tunnel for the local Proxmox site
+
+- name: Select WireGuard user access configuration
+  ansible.builtin.set_fact:
+    pfsense_wireguard_user_access_config: >-
+      {{
+        wireguard_user_access_master
+        if (wireguard_user_access_master is defined)
+        else wireguard_user_access_slave
+        if (wireguard_user_access_slave is defined)
+        else {}
+      }}
+    pfsense_wireguard_user_access_device: "{{ wireguard_interfaces.user_access.device | default('tun_wg1') }}"
+    pfsense_wireguard_user_access_descr: "{{ wireguard_interfaces.user_access.descr | default('OPT7_USER') }}"
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Validate WireGuard user access variables
+  ansible.builtin.assert:
+    that:
+      - pfsense_wireguard_user_access_config | length > 0
+      - pfsense_wireguard_user_access_config.enabled | bool
+      - pfsense_wireguard_user_access_config.listen_port is defined
+      - pfsense_wireguard_user_access_config.address is defined
+      - pfsense_wireguard_user_access_config.private_key is defined
+      - pfsense_wireguard_user_access_config.public_key is defined
+      - pfsense_wireguard_user_access_config.peers is defined
+    fail_msg: >-
+      WireGuard user access variables are missing.
+      Check host_vars/<firewall>/wireguard.yml and host_vars/<firewall>/wireguard_secret.yml.
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Check WireGuard user access assigned device availability
+  ansible.builtin.raw: ifconfig -l
+  register: pfsense_wireguard_user_access_interfaces_list
+  changed_when: false
+  failed_when: false
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Compute whether WireGuard user access device can be configured
+  ansible.builtin.set_fact:
+    pfsense_wireguard_user_access_can_assign_interface: >-
+      {{
+        (pfsense_wireguard_user_access_interfaces_list.stdout | default(''))
+        | regex_search('(^|\\s)' ~ (pfsense_wireguard_user_access_device | default('tun_wg1')) ~ '(\\s|$)')
+        is not none
+      }}
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Configure WireGuard user access assigned interface IPv4
+  pfsensible.core.pfsense_interface:
+    descr: "{{ pfsense_wireguard_user_access_descr }}"
+    interface: "{{ pfsense_wireguard_user_access_device }}"
+    ipv4_type: static
+    ipv4_address: "{{ pfsense_wireguard_user_access_config.address.split('/')[0] }}"
+    ipv4_prefixlen: "{{ pfsense_wireguard_user_access_config.address.split('/')[1] | int }}"
+    enable: true
+    state: present
+  when: pfsense_wireguard_user_access_can_assign_interface | bool
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Explain skipped WireGuard user access assigned interface IPv4
+  ansible.builtin.debug:
+    msg: >-
+      Skipping user access interface IPv4 assignment because {{ pfsense_wireguard_user_access_device }}
+      is not present on this pfSense host.
+  when: not (pfsense_wireguard_user_access_can_assign_interface | bool)
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Save desired WireGuard user access config on pfSense for audit/debug
+  ansible.builtin.copy:
+    dest: /tmp/wireguard_user_access_ansible_desired.json
+    mode: '0600'
+    content: |
+      {
+        "enabled": {{ pfsense_wireguard_user_access_config.enabled | to_json }},
+        "listen_port": {{ pfsense_wireguard_user_access_config.listen_port | to_json }},
+        "address": {{ pfsense_wireguard_user_access_config.address | to_json }},
+        "private_key": {{ (pfsense_wireguard_user_access_config.private_key | default('')) | to_json }},
+        "public_key": {{ (pfsense_wireguard_user_access_config.public_key | default('')) | to_json }},
+        "peers": {{ pfsense_wireguard_user_access_config.peers | to_json }}
+      }
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Apply exported WireGuard user access config using helper
+  ansible.builtin.raw: >
+    /usr/local/bin/python3.11 /usr/local/bin/pfsense_api_wireguard.py apply
+    /tmp/wireguard_user_access_ansible_desired.json
+    --device {{ pfsense_wireguard_user_access_device }}
+  register: pfsense_wg_user_access_apply
+  changed_when: "'APPLIED' in (pfsense_wg_user_access_apply.stdout|default(''))"
+  failed_when: pfsense_wg_user_access_apply.rc != 0 and "'APPLIED' not in (pfsense_wg_user_access_apply.stdout|default(''))"
+  become: true
+  when: not ansible_check_mode and (pfsense_wireguard_user_access_can_assign_interface | bool)
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Warn when WireGuard user access interface creation failed
+  ansible.builtin.debug:
+    msg:
+      - "WireGuard user access config exported to /tmp/wireguard_user_access_ansible_desired.json"
+      - "However, the WireGuard user access interface could not be created."
+  when: not (pfsense_wireguard_user_access_can_assign_interface | bool)
+  tags: [pfsense, pfsense-wireguard, wireguard]

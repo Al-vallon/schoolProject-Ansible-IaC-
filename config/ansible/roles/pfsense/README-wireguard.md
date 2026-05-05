@@ -3,6 +3,7 @@
 ## 1. Ce que fait le rôle
 - Installe le package WireGuard sur pfSense.
 - Configure le tunnel WireGuard et les peers site-to-site.
+- Configure aussi le tunnel WireGuard d'acces utilisateur pour chaque site pfSense.
 - Ajoute les règles firewall WAN (UDP/51820), WireGuard et VLAN nécessaires.
 
 ## 2. Variables à renseigner
@@ -26,6 +27,12 @@
 	- site 1: `10.1.0.0/16`
 	- site 2: `10.2.0.0/16`
 - Endpoint peer: FQDN/DDNS si `wireguard_endpoint_fqdn` existe, sinon IP WAN.
+
+## 3bis. Acces utilisateur WireGuard
+- Master: port `51821`, tunnel `10.101.0.0/24`, interface `opt7` / `tun_wg1`.
+- Slave: port `51822`, tunnel `10.102.0.0/24`, interface `opt7` / `tun_wg1`.
+- Les peers et les regles firewall sont definis dans les `host_vars` du firewall.
+- Le deploiement passe par un second fichier de taches dedie a la phase utilisateur.
 
 ## 4. Chiffrement des clés (Vault)
 Ne pas laisser les clés privées en clair. Chiffrer au minimum les fichiers:

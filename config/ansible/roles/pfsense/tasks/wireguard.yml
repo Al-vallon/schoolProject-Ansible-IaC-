@@ -12,6 +12,13 @@
   when: wireguard_site_to_site.enabled | default(false) | bool
   tags: [pfsense, pfsense-wireguard, wireguard]
 
+- name: Include WireGuard user access configuration
+  ansible.builtin.include_tasks: wireguard_user_access.yml
+  when: >-
+    (wireguard_user_access_master is defined and wireguard_user_access_master.enabled | default(false) | bool) or
+    (wireguard_user_access_slave is defined and wireguard_user_access_slave.enabled | default(false) | bool)
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
 - name: Debug WireGuard configuration status
   ansible.builtin.debug:
     msg:
