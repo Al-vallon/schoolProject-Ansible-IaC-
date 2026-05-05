@@ -146,19 +146,6 @@
     dest: /opt/kibana/docker-compose.yml
     mode: '0644'
 
-- name: Create ElastAlert2 writeback index via Elasticsearch API
-  ansible.builtin.uri:
-    url: "http://172.17.0.1:9200/elastalert_status"
-    method: PUT
-    body_format: json
-    body:
-      settings:
-        number_of_shards: 1
-        number_of_replicas: 0
-    status_code: [200, 400]
-  register: elastalert_index_create
-  changed_when: elastalert_index_create.status == 200
-
 - name: Stop existing containers before redeploy
   ansible.builtin.command: docker compose down
   args:
@@ -219,7 +206,14 @@
       X-Vault-Token: "{{ kibana_vault_login.json.auth.client_token }}"
     body_format: json
     body:
-      data: []
+      data:
+        kibana_url: "http://{{ ansible_host }}:5601"
+        elasticsearch_host: "{{ ansible_host }}"
+        elasticsearch_port: "9200"
+        elastalert_writeback_index: "elastalert"
+        deployed_at: "{{ ansible_date_time.iso8601 }}"
+    status_code: [200, 204]
   when:
+    - (kibana_vault_health.status | default(0)) == 200
     - (kibana_vault_login.status | default(0)) == 200
   no_log: true
