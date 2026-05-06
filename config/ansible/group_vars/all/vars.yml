@@ -43,6 +43,23 @@ vault_data_dir: "{{ services_base_dir }}/vault/data"
 vault_config_dir: "{{ services_base_dir }}/vault/config"
 vault_logs_dir: "{{ services_base_dir }}/vault/logs"
 
+# Vault integration
+vault_addr: "http://{{ vault_host }}:{{ vault_port }}"
+vault_addr_local: "http://127.0.0.1:{{ vault_port }}"
+vault_kv_mount: "secret"
+vault_init_file: "{{ services_base_dir }}/vault/init.json"
+
+vault_reader_user: "reader"
+vault_netbox_user: "netbox"
+vault_pfsense_user: "pfsense"
+vault_kibana_user: "kibana"
+vault_elasticsearch_user: "elasticsearch"
+
+vault_pfsense_secret_path: "pfsense"
+vault_netbox_secret_path: "netbox"
+vault_kibana_secret_path: "kibana"
+vault_elasticsearch_secret_path: "elasticsearch"
+
 # Netbox defaults
 netbox_version: "4.2"
 netbox_port: 8000

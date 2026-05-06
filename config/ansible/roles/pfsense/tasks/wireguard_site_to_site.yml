@@ -105,75 +105,20 @@
   when: not ansible_check_mode
   tags: [pfsense, pfsense-wireguard, wireguard]
 
-- name: Create WireGuard tunnel via pfSense REST API
-  ansible.builtin.raw: |
-    set -e
-    API_KEY="{{ pfsense_wireguard_api_key.stdout | default('') | trim }}"
-    if [ -z "$API_KEY" ] || [ "$API_KEY" = "NO_KEY" ]; then
-      echo "ERROR: No API key available"
-      exit 1
-    fi
-    curl -s -k -X POST https://127.0.0.1/api/v2/vpn/wireguard/tunnels \
-      -H "X-API-Key: $API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "enabled": "yes",
-        "name": "tun_wg0",
-        "publickey": "{{ wireguard.public_key }}",
-        "privatekey": "{{ wireguard.private_key }}",
-        "listenport": {{ wireguard.listen_port }},
-        "address": "{{ wireguard.address }}",
-        "description": "Site-to-site WireGuard tunnel (Ansible managed)"
-      }' 2>/dev/null | grep -q "error" && echo "API_ERROR" || echo "CREATED"
-  register: pfsense_wireguard_create
-  changed_when: "'CREATED' in pfsense_wireguard_create.stdout"
-  failed_when: "'API_ERROR' in pfsense_wireguard_create.stdout or 'ERROR' in pfsense_wireguard_create.stdout"
-  when: not ansible_check_mode
-  tags: [pfsense, pfsense-wireguard, wireguard]
-
-- name: Add WireGuard peers via REST API
-  ansible.builtin.raw: |
-    set -e
-    API_KEY="{{ pfsense_wireguard_api_key.stdout | default('') | trim }}"
-    if [ -z "$API_KEY" ] || [ "$API_KEY" = "NO_KEY" ]; then
-      echo "SKIPPED: No API key"
-      exit 0
-    fi
-    curl -s -k -X POST https://127.0.0.1/api/v2/vpn/wireguard/peers \
-      -H "X-API-Key: $API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "tunnel": "tun_wg0",
-        "name": "{{ item.name }}",
-        "publickey": "{{ item.public_key }}",
-        "allowedips": "{{ item.allowed_ips | join(',') }}",
-        "endpoint": "{{ item.endpoint | default('') }}",
-        "persistent_keepalive": {{ item.persistent_keepalive | default(25) }},
-        "description": "{{ item.name }} (Ansible managed)"
-      }' 2>/dev/null | grep -q "error" && echo "PEER_ERROR" || echo "PEER_ADDED"
-  register: pfsense_wireguard_add_peer
-  changed_when: "'PEER_ADDED' in pfsense_wireguard_add_peer.stdout"
-  loop: "{{ wireguard.peers | default([]) }}"
-  loop_control:
-    label: "{{ item.name }}"
-  when: not ansible_check_mode
-  tags: [pfsense, pfsense-wireguard, wireguard]
-
-- name: Apply WireGuard configuration
-  ansible.builtin.raw: |
-    set -e
-    API_KEY="{{ pfsense_wireguard_api_key.stdout | default('') | trim }}"
-    if [ -z "$API_KEY" ] || [ "$API_KEY" = "NO_KEY" ]; then
-      echo "SKIPPED: No API key"
-      exit 0
-    fi
-    curl -s -k -X POST https://127.0.0.1/api/v2/vpn/wireguard/apply \
-      -H "X-API-Key: $API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{}' 2>/dev/null | grep -q "error" && echo "APPLY_ERROR" || echo "APPLIED"
+- name: Apply WireGuard configuration via REST API
+  ansible.builtin.script:
+    cmd: >-
+      pfsense_api_wireguard_rest.py create-tunnel
+      /tmp/wireguard_ansible_desired.json
+      --address {{ wireguard.address }}
+      --device tun_wg0
+      --api-key {{ pfsense_wireguard_api_key.stdout | default('') | trim }}
+    executable: /usr/local/bin/python3.11
   register: pfsense_wireguard_apply
-  changed_when: "'APPLIED' in pfsense_wireguard_apply.stdout"
-  when: not ansible_check_mode
+  changed_when: "'APPLIED' in (pfsense_wireguard_apply.stdout | default(''))"
+  failed_when: pfsense_wireguard_apply.rc != 0 and "'APPLIED' not in (pfsense_wireguard_apply.stdout | default(''))"
+  when: not ansible_check_mode and (pfsense_wireguard_api_key.stdout | default('') | trim != 'NO_KEY')
+  no_log: true
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Wait for WireGuard interface to be created (up to 30 seconds)

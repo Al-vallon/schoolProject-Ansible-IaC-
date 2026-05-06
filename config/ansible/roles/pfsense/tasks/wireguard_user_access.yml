@@ -83,22 +83,48 @@
       }
   tags: [pfsense, pfsense-wireguard, wireguard]
 
-- name: Apply exported WireGuard user access config using helper
-  ansible.builtin.raw: >
-    /usr/local/bin/python3.11 /usr/local/bin/pfsense_api_wireguard.py apply
-    /tmp/wireguard_user_access_ansible_desired.json
-    --device {{ pfsense_wireguard_user_access_device }}
+- name: Retrieve pfSense REST API key for WireGuard user access
+  ansible.builtin.raw: cat /var/db/pfsense_api_key 2>/dev/null || echo "NO_KEY"
+  register: pfsense_wireguard_api_key
+  changed_when: false
+  no_log: true
+  when: not ansible_check_mode
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Report if WireGuard API key is not available
+  ansible.builtin.debug:
+    msg: "WARNING: REST API key not found. WireGuard user access will be skipped."
+  when:
+    - not ansible_check_mode
+    - pfsense_wireguard_api_key.stdout | default('') | trim == 'NO_KEY'
+  tags: [pfsense, pfsense-wireguard, wireguard]
+
+- name: Apply exported WireGuard user access config via REST API
+  ansible.builtin.script:
+    cmd: >-
+      pfsense_api_wireguard_rest.py create-tunnel
+      /tmp/wireguard_user_access_ansible_desired.json
+      --address {{ pfsense_wireguard_user_access_config.address }}
+      --device {{ pfsense_wireguard_user_access_device }}
+      --api-key {{ pfsense_wireguard_api_key.stdout | default('') | trim }}
+    executable: /usr/local/bin/python3.11
   register: pfsense_wg_user_access_apply
-  changed_when: "'APPLIED' in (pfsense_wg_user_access_apply.stdout|default(''))"
-  failed_when: pfsense_wg_user_access_apply.rc != 0 and "'APPLIED' not in (pfsense_wg_user_access_apply.stdout|default(''))"
+  changed_when: "'APPLIED' in (pfsense_wg_user_access_apply.stdout | default(''))"
+  failed_when: pfsense_wg_user_access_apply.rc != 0 and "'APPLIED' not in (pfsense_wg_user_access_apply.stdout | default(''))"
   become: true
-  when: not ansible_check_mode and (pfsense_wireguard_user_access_can_assign_interface | bool)
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - pfsense_wireguard_user_access_can_assign_interface | bool
+    - pfsense_wireguard_api_key.stdout | default('') | trim != 'NO_KEY'
   tags: [pfsense, pfsense-wireguard, wireguard]
 
 - name: Warn when WireGuard user access interface creation failed
   ansible.builtin.debug:
     msg:
       - "WireGuard user access config exported to /tmp/wireguard_user_access_ansible_desired.json"
-      - "However, the WireGuard user access interface could not be created."
-  when: not (pfsense_wireguard_user_access_can_assign_interface | bool)
+      - "However, the WireGuard user access interface could not be created or the REST API key is missing."
+  when: >-
+    not (pfsense_wireguard_user_access_can_assign_interface | bool) or
+    (not ansible_check_mode and (pfsense_wireguard_api_key.stdout | default('') | trim == 'NO_KEY'))
   tags: [pfsense, pfsense-wireguard, wireguard]

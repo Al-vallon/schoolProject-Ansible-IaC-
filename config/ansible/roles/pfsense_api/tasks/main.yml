@@ -117,3 +117,57 @@
   ansible.builtin.set_fact:
     pfsense_api_key: "{{ pfsense_api_key_file.stdout | trim }}"
   when: not ansible_check_mode
+
+
+- name: Fail if Vault credentials are missing
+  ansible.builtin.fail:
+    msg: "vault_pfsense_password is not set"
+  when: vault_pfsense_password is not defined or vault_pfsense_password | length == 0
+  tags: [pfsense]
+
+- name: Verify Vault is accessible before attempting pfSense secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/health"
+    method: GET
+    status_code: [200]
+  register: pfsense_api_vault_health
+  failed_when: false
+  tags: [pfsense]
+
+- name: Warn if Vault not accessible
+  ansible.builtin.debug:
+    msg: "[WARNING] Vault is not available; skipping pfSense API key write."
+  when:
+    - (pfsense_api_vault_health.status | default(0)) != 200
+  tags: [pfsense]
+
+- name: Login to Vault for pfSense secret write
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/userpass/login/{{ vault_pfsense_user }}"
+    method: POST
+    body_format: json
+    body:
+      password: "{{ vault_pfsense_password }}"
+    return_content: true
+  register: pfsense_api_vault_login
+  when:
+    - (pfsense_api_vault_health.status | default(0)) == 200
+  no_log: true
+  tags: [pfsense]
+
+- name: Store pfSense API key in Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/{{ vault_kv_mount }}/data/{{ vault_pfsense_secret_path }}/{{ inventory_hostname }}"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ pfsense_api_vault_login.json.auth.client_token }}"
+    body_format: json
+    body:
+      data:
+        name: "{{ inventory_hostname }}"
+        host: "{{ pfsense_wan_ip | default(ansible_host | default('')) }}"
+        api_key: "{{ pfsense_api_key }}"
+  when:
+    - (pfsense_api_vault_login.status | default(0)) == 200
+  no_log: true
+  tags: [pfsense]

@@ -35,7 +35,11 @@ services:
       SUPERUSER_API_TOKEN: "{{ netbox_superuser_api_token }}"
       PFSENSE_NAME: "{{ netbox_pfsense_host }}"
       PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
-      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+      VAULT_ADDR: "{{ vault_addr }}"
+      VAULT_USERNAME: "{{ vault_netbox_user }}"
+      VAULT_PASSWORD: "{{ vault_netbox_password | default('') }}"
+      VAULT_KV_MOUNT: "{{ vault_kv_mount }}"
+      VAULT_PFSENSE_SECRET_PATH: "{{ vault_pfsense_secret_path }}"
     volumes:
       - "{{ netbox_base_dir }}/media:/opt/netbox/netbox/media"
       - "{{ netbox_base_dir }}/reports:/opt/netbox/netbox/reports"
@@ -73,7 +77,11 @@ services:
       SECRET_KEY: "{{ netbox_secret_key }}"
       PFSENSE_NAME: "{{ netbox_pfsense_host }}"
       PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
-      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+      VAULT_ADDR: "{{ vault_addr }}"
+      VAULT_USERNAME: "{{ vault_netbox_user }}"
+      VAULT_PASSWORD: "{{ vault_netbox_password | default('') }}"
+      VAULT_KV_MOUNT: "{{ vault_kv_mount }}"
+      VAULT_PFSENSE_SECRET_PATH: "{{ vault_pfsense_secret_path }}"
     command: /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py rqworker
     volumes:
       - "{{ netbox_base_dir }}/media:/opt/netbox/netbox/media"
@@ -106,7 +114,11 @@ services:
       SECRET_KEY: "{{ netbox_secret_key }}"
       PFSENSE_NAME: "{{ netbox_pfsense_host }}"
       PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
-      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+      VAULT_ADDR: "{{ vault_addr }}"
+      VAULT_USERNAME: "{{ vault_netbox_user }}"
+      VAULT_PASSWORD: "{{ vault_netbox_password | default('') }}"
+      VAULT_KV_MOUNT: "{{ vault_kv_mount }}"
+      VAULT_PFSENSE_SECRET_PATH: "{{ vault_pfsense_secret_path }}"
     volumes:
       - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
     command: /opt/netbox/housekeeping.sh
@@ -171,7 +183,11 @@ services:
       SECRET_KEY: "{{ netbox_secret_key }}"
       PFSENSE_NAME: "{{ netbox_pfsense_host }}"
       PFSENSE_HOST: "{{ netbox_pfsense_api_ip }}"
-      PFSENSE_API_KEY: "{{ netbox_pfsense_api_key }}"
+      VAULT_ADDR: "{{ vault_addr }}"
+      VAULT_USERNAME: "{{ vault_netbox_user }}"
+      VAULT_PASSWORD: "{{ vault_netbox_password | default('') }}"
+      VAULT_KV_MOUNT: "{{ vault_kv_mount }}"
+      VAULT_PFSENSE_SECRET_PATH: "{{ vault_pfsense_secret_path }}"
     volumes:
       - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
     entrypoint: ["/bin/bash", "-c"]
