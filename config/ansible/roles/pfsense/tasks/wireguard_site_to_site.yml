@@ -35,7 +35,7 @@
 - name: Enable WireGuard service globally via REST API
   ansible.builtin.shell:
     cmd: |
-      set -e
+      set -o pipefail
       API_KEY="{{ pfsense_api_key | default('') | trim }}"
 
       if [ -z "$API_KEY" ] || [ "$API_KEY" = "NO_KEY" ]; then
