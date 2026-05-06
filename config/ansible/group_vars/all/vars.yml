@@ -12,7 +12,7 @@ docker_packages:
 services_base_dir: /opt/services
 
 # SSH connection
-ansible_ssh_private_key_file: ~/.ssh/id_ed25519_epitech_tnsa810
+ssh_private_key_file: ~/.ssh/id_ed25519_epitech_tnsa810
 ansible_python_interpreter: /usr/bin/python3
 
 # shared addresses

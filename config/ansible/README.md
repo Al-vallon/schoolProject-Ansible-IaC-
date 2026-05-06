@@ -56,6 +56,11 @@ config/ansible/
   ansible-galaxy collection install -r requirements.yml
   ```
 
+### SSH key
+
+By default the project uses local ssh files via the shared `ssh_private_key_file` variable.
+You can override the key used by the launcher with the `ANSIBLE_SSH_KEY` environment variable.
+
 
 
 ### Run
