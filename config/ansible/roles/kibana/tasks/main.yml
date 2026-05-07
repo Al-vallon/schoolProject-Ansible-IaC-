@@ -138,6 +138,21 @@
         Des réplicas sont manquants — surveiller l'évolution.
 
 # ────────────────────────────────────────────
+# Filebeat — répertoire et config
+# ────────────────────────────────────────────
+- name: Create Filebeat config directory
+  ansible.builtin.file:
+    path: /opt/kibana/filebeat
+    state: directory
+    mode: '0755'
+
+- name: Copy Filebeat config
+  ansible.builtin.copy:
+    src: filebeat/filebeat.yml
+    dest: /opt/kibana/filebeat/filebeat.yml
+    mode: '0644'
+
+# ────────────────────────────────────────────
 # Déploiement docker-compose
 # ────────────────────────────────────────────
 - name: Copy docker-compose.yml
@@ -153,7 +168,7 @@
   failed_when: false
   changed_when: false
 
-- name: Launch Kibana + ElastAlert2 containers
+- name: Launch Kibana + ElastAlert2 + Filebeat containers
   ansible.builtin.command: docker compose up -d
   args:
     chdir: "/opt/kibana"

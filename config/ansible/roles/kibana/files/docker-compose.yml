@@ -27,3 +27,15 @@ services:
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat-oss:7.10.2
+    container_name: filebeat
+    user: root
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/log/auth.log:/var/log/auth.log:ro
+      - /var/log/syslog:/var/log/syslog:ro
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
