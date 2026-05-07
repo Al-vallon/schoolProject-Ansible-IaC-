@@ -38,7 +38,15 @@
 
   roles:
     - role: pfsense_api
-      tags: [pfsense]
+      tags: [pfsense, wireguard, S2S_wireguard, user_wireguard]
+
+# Wireguard
+- name: PfSense WireGuard Site-to-Site Configuration
+  hosts: firewalls
+
+  roles:
+    - role: wireguard
+      tags: [wireguard, S2S_wireguard, user_wireguard]
 
 # Other roles
 - name: Elastic Stack Setup

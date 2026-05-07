@@ -311,8 +311,3 @@ pfsense_firewall_wireguard_rules:
     descr: "Allow WireGuard VPN traffic"
 
 pfsense_firewall_wireguard_remote_access_rules: []
-
-# pfSense API package URL
-# Find the right .pkg for your pfSense version at:
-# https://github.com/jaredhendrickson13/pfsense-api/releases
-pfsense_api_pkg_url: "https://github.com/jaredhendrickson13/pfsense-api/releases/latest/download/pfSense-2.8.1-pkg-RESTAPI.pkg"

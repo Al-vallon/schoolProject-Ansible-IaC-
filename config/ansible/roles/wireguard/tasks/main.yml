@@ -1,0 +1,23 @@
+---
+# Main WireGuard task orchestration (Phase 1: site-to-site tunnel)
+# Imports install and site-to-site configuration tasks
+
+- name: WireGuard install prerequisites
+  ansible.builtin.include_tasks: install.yml
+  tags: [wireguard, S2S_wireguard, user_wireguard]
+
+- name: WireGuard site-to-site configuration
+  ansible.builtin.include_tasks: site_to_site.yml
+  tags: [wireguard, S2S_wireguard]
+
+- name: WireGuard user access configuration
+  ansible.builtin.include_tasks: user_access.yml
+  tags: [wireguard, user_wireguard]
+
+- name: Debug WireGuard configuration status
+  ansible.builtin.debug:
+    msg:
+      - "WireGuard site-to-site tunnel configured for {{ inventory_hostname }}"
+      - "Local tunnel IP: {{ wireguard.address }}"
+      - "Peers: {{ wireguard.peers | map(attribute='name') | list }}"
+  tags: [wireguard, S2S_wireguard, user_wireguard]

@@ -29,8 +29,8 @@
 - Endpoint peer: FQDN/DDNS si `wireguard_endpoint_fqdn` existe, sinon IP WAN.
 
 ## 3bis. Acces utilisateur WireGuard
-- Master: port `51821`, tunnel `10.101.0.0/24`, interface `opt7` / `tun_wg1`.
-- Slave: port `51822`, tunnel `10.102.0.0/24`, interface `opt7` / `tun_wg1`.
+- pfsennse-vm1: port `51821`, tunnel `10.101.0.0/24`, interface `opt7` / `tun_wg1`.
+- pfsense-vm001: port `51822`, tunnel `10.102.0.0/24`, interface `opt7` / `tun_wg1`.
 - Les peers et les regles firewall sont definis dans les `host_vars` du firewall.
 - Le deploiement utilise aussi la REST API pfSense via la cle API deja generee et stockee pour le role `pfsense_api`.
 - Le deploiement passe par un second fichier de taches dedie a la phase utilisateur.

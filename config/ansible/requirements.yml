@@ -4,3 +4,5 @@ collections:
   - name: pfsensible.core
     version: ">=0.7.0"
   - name: ansible.posix
+  - name: pfrest.pfsense
+    version: ">=0.0.0"

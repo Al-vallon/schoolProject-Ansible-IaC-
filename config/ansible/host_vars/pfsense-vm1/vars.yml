@@ -71,14 +71,14 @@ pfsense_dns_resolver:
 wireguard_local_tunnel_address: "10.100.0.1/32"
 
 # WireGuard remote access configuration
-wireguard_user_access_master_peers:
+wireguard_user_access_pfsense_vm1_peers:
   - name: user1
-    public_key: "{{ vault_wireguard_user1_master_public_key }}"
+    public_key: "{{ vault_wireguard_user1_pfsense_vm1_public_key }}"
     allowed_ips: "10.101.0.10/32"
     endpoint: ""
 
 wireguard_remote_access_firewall_rules:
-  - name: "Allow user1 to Master LAN (via user tunnel)"
+  - name: "Allow user1 to pfsense-vm1 LAN (via user tunnel)"
     interface: "opt7"
     action: "pass"
     protocol: "any"
@@ -86,10 +86,10 @@ wireguard_remote_access_firewall_rules:
     destination: "{{ proxmox_site_lan }}"
     descr: "Allow user1 on user tunnel to master site networks"
 
-  - name: "Allow user1 to Slave LAN (via user tunnel + site-to-site)"
+  - name: "Allow user1 to pfsense-vm001 LAN (via user tunnel + site-to-site)"
     interface: "opt7"
     action: "pass"
     protocol: "any"
     source: "10.101.0.10/32"
-    destination: "{{ hostvars['pfsense_slave_1']['proxmox_site_lan'] }}"
-    descr: "Allow user1 on user tunnel to slave site networks (via s2s)"
+    destination: "{{ hostvars['pfsense-vm001']['proxmox_site_lan'] }}"
+    descr: "Allow user1 on user tunnel to pfsense_vm001 site networks (via s2s)"
