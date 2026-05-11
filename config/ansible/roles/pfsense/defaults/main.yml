@@ -311,3 +311,6 @@ pfsense_firewall_wireguard_rules:
     descr: "Allow WireGuard VPN traffic"
 
 pfsense_firewall_wireguard_remote_access_rules: []
+
+# WAN UDP for WireGuard road-warrior listen ports (per-host; no dependency on tun_wg1)
+pfsense_firewall_wireguard_user_wan_rules: []

@@ -93,3 +93,13 @@ wireguard_remote_access_firewall_rules:
     source: "10.101.0.10/32"
     destination: "{{ hostvars['pfsense-vm001']['proxmox_site_lan'] }}"
     descr: "Allow user1 on user tunnel to pfsense_vm001 site networks (via s2s)"
+
+pfsense_firewall_wireguard_user_wan_rules:
+  - name: "Allow WireGuard user VPN UDP inbound (51821)"
+    interface: "wan"
+    action: "pass"
+    protocol: "udp"
+    destination_port: "51821"
+    source: "any"
+    destination: "{{ pfsense_wan_ip }}"
+    descr: "Allow WireGuard remote user tunnel (UDP 51821)"

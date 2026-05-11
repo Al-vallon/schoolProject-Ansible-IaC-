@@ -53,7 +53,7 @@
     publickey: "{{ item.public_key }}"
     endpoint: "{{ item.endpoint.split(':')[0] }}"
     endpoint_port: "{{ item.endpoint.split(':')[1] | int }}"
-    allowedips: "{{ item.allowed_ips.split(',') }}"
+    allowedips: "{{ item.allowed_ips.split(',') | map('trim') | list if item.allowed_ips is string else item.allowed_ips }}"
     persistentkeepalive: 25
   loop: "{{ wireguard.peers }}"
   loop_control:
@@ -98,3 +98,8 @@
   when:
     - not ansible_check_mode
     - wireguard_verify.stdout is search('INTERFACE_EXISTS')
+
+- name: Mark site-to-site WireGuard interface as ready for firewall rules
+  ansible.builtin.set_fact:
+    wireguard_pfsense_can_assign_interface: "{{ wireguard_verify.stdout is search('INTERFACE_EXISTS') }}"
+  when: not ansible_check_mode

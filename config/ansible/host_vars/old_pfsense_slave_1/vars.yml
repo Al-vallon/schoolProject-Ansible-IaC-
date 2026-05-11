@@ -86,5 +86,5 @@ wireguard_remote_access_firewall_rules:
     action: "pass"
     protocol: "any"
     source: "10.102.0.10/32"
-    destination: "{{ hostvars['pfsense_master']['proxmox_site_lan'] }}"
+    destination: "{{ hostvars['pfsense-vm1']['proxmox_site_lan'] }}"
     descr: "Allow user1 on user tunnel to master site networks (via s2s)"
