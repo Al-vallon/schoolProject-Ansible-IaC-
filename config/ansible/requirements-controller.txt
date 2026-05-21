@@ -1,0 +1,3 @@
+# Interprète Python = celui d’ansible-playbook (ansible_playbook_python), surtout si
+# les modules pfrest tournent en delegate_to: localhost (ex. WireGuard).
+requests>=2.25.0

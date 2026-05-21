@@ -1,4 +1,9 @@
 ---
+# Collections Ansible uniquement : `ansible-galaxy collection install -r requirements.yml`
+# (voir run.sh). La doc Galaxy pfrest.pfsense : https://galaxy.ansible.com/ui/repo/published/pfrest/pfsense/docs/
+#
+# Les modules pfrest appellent l’API HTTP avec la lib Python « requests », qui n’est
+# pas installée par Galaxy : même machine → requirements-controller.txt + run.sh.
 
 collections:
   - name: pfsensible.core

@@ -2,6 +2,25 @@
 # Configure WireGuard user access tunnel (Phase 2) via pfSense REST API
 # Tunnel wg1 / tun_wg1, interface opt7 — distinct from site-to-site wg0
 
+# - name: Map WireGuard user access variables (master)
+#   ansible.builtin.set_fact:
+#     wireguard_user_access_cfg: "{{ wireguard_user_access_pfsense_vm1 }}"
+#   when: inventory_hostname == 'pfsense-vm1'
+
+# - name: Map WireGuard user access variables (slave)
+#   ansible.builtin.set_fact:
+#     wireguard_user_access_cfg: "{{ wireguard_user_access_pfsense_vm001 }}"
+#   when: inventory_hostname == 'pfsense-vm001'
+
+# - name: Ensure inventory host supports WireGuard user access
+#   ansible.builtin.assert:
+#     that:
+#       - inventory_hostname in ['pfsense-vm1', 'pfsense-vm001']
+#       - wireguard_user_access_cfg is defined
+#     fail_msg: >-
+#       Unknown firewall for user WireGuard (expected pfsense-vm1 or pfsense-vm001).
+
+
 - name: Map WireGuard user access variables (master)
   ansible.builtin.set_fact:
     wireguard_user_access_cfg: "{{ wireguard_user_access_pfsense_vm1 }}"
@@ -17,8 +36,107 @@
     that:
       - inventory_hostname in ['pfsense-vm1', 'pfsense-vm001']
       - wireguard_user_access_cfg is defined
-    fail_msg: >-
-      Unknown firewall for user WireGuard (expected pfsense-vm1 or pfsense-vm001).
+    fail_msg: "Unknown firewall for user WireGuard."
+
+# ─── Génération automatique des clés ────────────────────────────────────────
+
+- name: Check if WireGuard user access keys exist in Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/{{ vault_kv_mount }}/data/wireguard/{{ inventory_hostname }}/user_access"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ vault_token | default('') }}"
+    status_code: [200, 404]
+  register: vault_wg_user_keys
+  delegate_to: localhost
+  become: false
+  no_log: true
+  failed_when: false
+
+- name: Generate WireGuard private key
+  ansible.builtin.command:
+    cmd: wg genkey
+  register: wg_user_private_key_raw
+  changed_when: true
+  delegate_to: localhost
+  become: false
+  when: vault_wg_user_keys.status == 404
+
+- name: Generate WireGuard public key
+  ansible.builtin.shell:
+    cmd: "echo '{{ wg_user_private_key_raw.stdout }}' | wg pubkey"
+  register: wg_user_public_key_raw
+  changed_when: false
+  delegate_to: localhost
+  become: false
+  when: vault_wg_user_keys.status == 404
+
+- name: Store WireGuard user access keys in Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/{{ vault_kv_mount }}/data/wireguard/{{ inventory_hostname }}/user_access"
+    method: POST
+    headers:
+      X-Vault-Token: "{{ vault_token | default('') }}"
+    body_format: json
+    body:
+      data:
+        private_key: "{{ wg_user_private_key_raw.stdout }}"
+        public_key: "{{ wg_user_public_key_raw.stdout }}"
+    status_code: [200, 204]
+  delegate_to: localhost
+  become: false
+  no_log: true
+  when: vault_wg_user_keys.status == 404
+
+- name: Load WireGuard user access keys from Vault
+  ansible.builtin.set_fact:
+    wg_user_private_key: >-
+      {{ vault_wg_user_keys.json.data.data.private_key
+         if vault_wg_user_keys.status == 200
+         else wg_user_private_key_raw.stdout }}
+    wg_user_public_key: >-
+      {{ vault_wg_user_keys.json.data.data.public_key
+         if vault_wg_user_keys.status == 200
+         else wg_user_public_key_raw.stdout }}
+  no_log: true
+
+- name: Show WireGuard public key to share with users
+  ansible.builtin.debug:
+    msg: |
+      ============================================
+      WireGuard User Access - {{ inventory_hostname }}
+      Public Key : {{ wg_user_public_key }}
+      Endpoint   : {{ pfsense_wan_ip }}:{{ wireguard_user_access_cfg.listen_port }}
+      ============================================
+
+# ─── Déploiement ────────────────────────────────────────────────────────────
+
+- name: WireGuard user access (wg1) deployment
+  when: wireguard_user_access_cfg.enabled | default(false) | bool
+  block:
+    - name: Reuse pfSense API key
+      ansible.builtin.set_fact:
+        wireguard_api_key: "{{ pfsense_api_key | default('') | trim }}"
+      when: (wireguard_api_key | default('') | trim | length) == 0
+
+    - name: Create WireGuard user access tunnel
+      pfrest.pfsense.vpn_wireguard_tunnel:
+        api_host: "{{ pfsense_wan_ip }}"
+        api_key: "{{ wireguard_api_key }}"
+        state: present
+        enabled: true
+        descr: "wg1"
+        listenport: "{{ wireguard_user_access_cfg.listen_port }}"
+        addresses:
+          - address: "{{ wireguard_user_access_cfg.address.split('/')[0] }}"
+            mask: "{{ wireguard_user_access_cfg.address.split('/')[1] }}"
+        privatekey: "{{ wg_user_private_key }}"    # ← clé générée/chargée
+        lookup_fields:
+          - "descr"
+        validate_certs: false
+      delegate_to: localhost
+      become: false
+      register: wireguard_user_tunnel
 
 - name: WireGuard user access (wg1) deployment
   when: wireguard_user_access_cfg.enabled | default(false) | bool

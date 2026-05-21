@@ -25,12 +25,56 @@ pfsense_interfaces:
 
 # Each VLAN is created on the LAN parent, then assigned a pfSense
 # interface with a gateway IP of <subnet>.1/24.
+# pfsense_vlans:
+#   critical:
+#     vlan_id: 98
+#     descr: CRITICAL
+#     parent: "{{ pfsense_interfaces.lan.device }}"
+#     ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.1"
+#     subnet: 24
+#     hosts:
+#       - "{{ pfsense_static_hosts.vm1_lan_ip }}"
+
+#   bastion:
+#     vlan_id: 99
+#     descr: BASTION
+#     parent: "{{ pfsense_interfaces.lan.device }}"
+#     ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.1"
+#     subnet: 24
+#     hosts:
+#       - "{{ pfsense_static_hosts.vm2_lan_ip }}"
+
+#   management:
+#     vlan_id: 20
+#     descr: MANAGEMENT
+#     parent: "{{ pfsense_interfaces.lan.device }}"
+#     ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.1"
+#     subnet: 24
+#     hosts:
+#       - "{{ pfsense_static_hosts.vm2_lan_ip }}"
+
+#   user:
+#     vlan_id: 10
+#     descr: USER
+#     parent: "{{ pfsense_interfaces.lan.device }}"
+#     ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.1"
+#     subnet: 24
+#     hosts: []
+
+  # guest:
+    # vlan_id: 200
+    # descr: GUEST
+    # parent: "{{ pfsense_interfaces.lan.device }}"
+    # ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.1"
+    # subnet: 24
+    # hosts: []
+
 pfsense_vlans:
   critical:
     vlan_id: 98
     descr: CRITICAL
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.1"
+    ip: "{{ pfsense_masked_lan_root }}.98.1"        # ← valeur directe
     subnet: 24
     hosts:
       - "{{ pfsense_static_hosts.vm1_lan_ip }}"
@@ -39,7 +83,7 @@ pfsense_vlans:
     vlan_id: 99
     descr: BASTION
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.1"
+    ip: "{{ pfsense_masked_lan_root }}.99.1"        # ← valeur directe
     subnet: 24
     hosts:
       - "{{ pfsense_static_hosts.vm2_lan_ip }}"
@@ -48,7 +92,7 @@ pfsense_vlans:
     vlan_id: 20
     descr: MANAGEMENT
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.1"
+    ip: "{{ pfsense_masked_lan_root }}.20.1"        # ← valeur directe
     subnet: 24
     hosts:
       - "{{ pfsense_static_hosts.vm2_lan_ip }}"
@@ -57,7 +101,7 @@ pfsense_vlans:
     vlan_id: 10
     descr: USER
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.1"
+    ip: "{{ pfsense_masked_lan_root }}.10.1"        # ← valeur directe
     subnet: 24
     hosts: []
 
@@ -65,35 +109,79 @@ pfsense_vlans:
     vlan_id: 200
     descr: GUEST
     parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.1"
+    ip: "{{ pfsense_masked_lan_root }}.200.1"       # ← valeur directe
     subnet: 24
     hosts: []
 
 pfsense_dhcp:
-  lan:
-    interface: lan
-    range_from: 192.168.0.100
-    range_to: 192.168.0.200
   bastion:
     interface: bastion
-    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
-    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.200"
+    range_from: "{{ pfsense_masked_lan_root }}.99.100"    # ← valeur directe
+    range_to: "{{ pfsense_masked_lan_root }}.99.200"
   critical:
     interface: critical
-    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
-    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.200"
+    range_from: "{{ pfsense_masked_lan_root }}.98.100"
+    range_to: "{{ pfsense_masked_lan_root }}.98.200"
   management:
     interface: management
-    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
-    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.200"
+    range_from: "{{ pfsense_masked_lan_root }}.20.100"
+    range_to: "{{ pfsense_masked_lan_root }}.20.200"
   user:
     interface: user
-    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.100"
-    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.200"
+    range_from: "{{ pfsense_masked_lan_root }}.10.100"
+    range_to: "{{ pfsense_masked_lan_root }}.10.200"
   guest:
     interface: guest
-    range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.100"
-    range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.200"
+    range_from: "{{ pfsense_masked_lan_root }}.200.100"
+    range_to: "{{ pfsense_masked_lan_root }}.200.200"
+
+pfsense_dhcp:
+  bastion:
+    interface: bastion
+    range_from: "{{ pfsense_masked_lan_root }}.99.100"    # ← valeur directe
+    range_to: "{{ pfsense_masked_lan_root }}.99.200"
+  critical:
+    interface: critical
+    range_from: "{{ pfsense_masked_lan_root }}.98.100"
+    range_to: "{{ pfsense_masked_lan_root }}.98.200"
+  management:
+    interface: management
+    range_from: "{{ pfsense_masked_lan_root }}.20.100"
+    range_to: "{{ pfsense_masked_lan_root }}.20.200"
+  user:
+    interface: user
+    range_from: "{{ pfsense_masked_lan_root }}.10.100"
+    range_to: "{{ pfsense_masked_lan_root }}.10.200"
+  guest:
+    interface: guest
+    range_from: "{{ pfsense_masked_lan_root }}.200.100"
+    range_to: "{{ pfsense_masked_lan_root }}.200.200"
+
+# pfsense_dhcp:
+#   lan:
+#     interface: lan
+#     range_from: 192.168.0.100
+#     range_to: 192.168.0.200
+#   bastion:
+#     interface: bastion
+#     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
+#     range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.200"
+#   critical:
+#     interface: critical
+#     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+#     range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.200"
+#   management:
+#     interface: management
+#     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
+#     range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.200"
+#   user:
+#     interface: user
+#     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.100"
+#     range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.200"
+#   guest:
+#     interface: guest
+#     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.100"
+#     range_to: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.200"
 
 pfsense_dns_resolver:
   hosts: []

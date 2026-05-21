@@ -21,7 +21,9 @@ wireguard:
   peers:
     - name: "pfsense-vm1"
       public_key: "{{ hostvars['pfsense-vm1']['vault_wireguard_public_key'] }}"
-      allowed_ips: "10.100.0.1/32,10.1.0.0/16"
+      allowed_ips:
+        - "10.100.0.1/32"
+        - "10.1.0.0/16"
       endpoint: "{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }}:51820"
 
 # Phase 2: User remote access WireGuard tunnel (admin-pc ↔ pfsense_vm001 on port 51822)

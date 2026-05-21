@@ -40,6 +40,19 @@
     - role: pfsense_api
       tags: [pfsense, wireguard, S2S_wireguard, user_wireguard]
 
+# Prepare Ansible controller for pfrest REST API modules
+# - name: Prepare Ansible controller for pfrest
+#   gather_facts: false
+#   become: false
+#   tags: [wireguard, S2S_wireguard, user_wireguard]
+#   tasks:
+#     - name: Install requests for pfrest REST API modules
+#       ansible.builtin.pip:
+#         name: requests
+#         state: present
+#         executable: /usr/bin/pip3
+#         extra_args: "--break-system-packages"
+
 # Wireguard
 - name: PfSense WireGuard Site-to-Site Configuration
   hosts: firewalls
