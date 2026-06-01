@@ -151,6 +151,32 @@
     src: filebeat/filebeat.yml
     dest: /opt/kibana/filebeat/filebeat.yml
     mode: '0644'
+  
+- name: Create killswitch config directory
+  ansible.builtin.file:
+    path: /opt/kibana/killswitch
+    state: directory
+    mode: '0755'
+
+- name: Copy killswitch app
+  ansible.builtin.copy:
+    src: killswitch/app.py
+    dest: /opt/kibana/killswitch/app.py
+    mode: '0755'
+
+- name: Retrieve pfSense API key for kill switch
+  ansible.builtin.raw: cat /var/db/pfsense_api_key
+  delegate_to: pfsense-vm001
+  register: pfsense_killswitch_api_key
+  changed_when: false
+  no_log: true
+
+- name: Write pfSense API key for kill switch
+  ansible.builtin.copy:
+    content: "{{ pfsense_killswitch_api_key.stdout | trim }}"
+    dest: /opt/kibana/killswitch/api_key
+    mode: '0600'
+  no_log: true
 
 # ────────────────────────────────────────────
 # Déploiement docker-compose
