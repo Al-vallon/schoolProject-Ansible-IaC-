@@ -33,10 +33,10 @@ vault_version: "1.15.4"
 # Users can access the infrastructure via two separate WireGuard tunnels:
 # - master tunnel (port 51821) for access to Master site (10.1.x.x)
 # - slave tunnel (port 51822) for access to Slave site (10.2.x.x)
-wireguard_users:
-  - name: user1
-    ip_master: 10.101.0.10   # IP on master tunnel (10.101.0.0/24)
-    ip_slave: 10.102.0.10    # IP on slave tunnel (10.102.0.0/24)
+# wireguard_users:
+#   - name: user1
+#     ip_master: 10.101.0.10   # IP on master tunnel (10.101.0.0/24)
+#     ip_slave: 10.102.0.10    # IP on slave tunnel (10.102.0.0/24)
 vault_port: 8200
 vault_host: "vault.arpa"
 vault_data_dir: "{{ services_base_dir }}/vault/data"

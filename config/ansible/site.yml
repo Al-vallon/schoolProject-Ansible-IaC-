@@ -38,8 +38,7 @@
 
   roles:
     - role: pfsense_api
-      tags: [pfsense, wireguard, S2S_wireguard, user_wireguard]
-
+      tags: [pfsense, wireguard, S2S_wireguard]
 # Prepare Ansible controller for pfrest REST API modules
 # - name: Prepare Ansible controller for pfrest
 #   gather_facts: false
@@ -59,7 +58,7 @@
 
   roles:
     - role: wireguard
-      tags: [wireguard, S2S_wireguard, user_wireguard]
+      tags: [wireguard, S2S_wireguard]
 
 # Other roles
 - name: Elastic Stack Setup

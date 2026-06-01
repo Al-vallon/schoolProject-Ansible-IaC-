@@ -3,14 +3,14 @@
 ## 1. Ce que fait le rôle
 - Installe le package WireGuard sur pfSense.
 - Configure le tunnel **site-à-site** (`wg0` / `tun_wg0`, interface `opt6`) entre les deux pfSense.
-- Configure le tunnel **accès utilisateurs / réseaux autorisés** (`wg1` / `tun_wg1`, interface `opt7`) sur chaque site (ports distincts).
+<!-- - Configure le tunnel **accès utilisateurs / réseaux autorisés** (`wg1` / `tun_wg1`, interface `opt7`) sur chaque site (ports distincts). -->
 - Réapplique les règles firewall agrégées du rôle `pfsense` (WAN UDP, tunnel, accès distant).
 
 ## 1bis. Correspondance avec l’architecture (schéma Proxmox / VLANs)
 | Élément du schéma | Implémentation Ansible |
 |-------------------|-------------------------|
 | WireGuard site-à-site (liaison bleue inter-sites) | `wg0`, UDP **51820**, réseau `10.100.0.0/24`, peers avec `allowed_ips` incluant le LAN distant (`10.1.0.0/16` ↔ `10.2.0.0/16`, aligné sur `proxmox_site_lan` dans l’inventory). |
-| WireGuard « réseaux autorisés » / admin | **Deux** tunnels d’accès (un par pfSense), pas une VM hub séparée : `wg1` sur **pfsense-vm1** (UDP **51821**, `10.101.0.0/24`) et sur **pfsense-vm001** (UDP **51822**, `10.102.0.0/24`). Les règles `wireguard_remote_access_firewall_rules` autorisent le client vers le LAN local et l’autre site **via** le tunnel site-à-site. |
+<!-- | WireGuard « réseaux autorisés » / admin | **Deux** tunnels d’accès (un par pfSense), pas une VM hub séparée : `wg1` sur **pfsense-vm1** (UDP **51821**, `10.101.0.0/24`) et sur **pfsense-vm001** (UDP **51822**, `10.102.0.0/24`). Les règles `wireguard_remote_access_firewall_rules` autorisent le client vers le LAN local et l’autre site **via** le tunnel site-à-site. | -->
 | pfSense + VLANs 98 / 99 | Routage / pare-feu côté rôle `pfsense` ; les flux VPN aboutissent aux réseaux `10.1.0.0/16` et `10.2.0.0/16` selon le site. |
 
 ## 2. Variables à renseigner
@@ -35,12 +35,15 @@
 	- site esclave: `10.2.0.0/16`
 - Endpoint des peers: **IP WAN** de l’autre firewall (`pfsense_wan_ip` / hostvars), telle que définie dans les variables d’inventory.
 
+<!--
 ## 3bis. Accès utilisateur WireGuard
 - **pfsense-vm1**: port **51821**, tunnel `10.101.0.0/24`, interface `opt7` / `tun_wg1`.
 - **pfsense-vm001**: port **51822**, tunnel `10.102.0.0/24`, interface `opt7` / `tun_wg1`.
 - Les peers et les règles firewall sont définis dans les `host_vars` du firewall.
 - Déploiement via la REST API pfSense et la clé API générée par le rôle `pfsense_api` (playbook `site.yml`: `pfsense_api` avant `wireguard`).
 - Tâches dédiées: `roles/wireguard/tasks/user_access.yml`.
+-->
+
 
 ## 4. Chiffrement des clés (Vault)
 Ne pas laisser les clés privées en clair. Chiffrer au minimum les fichiers:

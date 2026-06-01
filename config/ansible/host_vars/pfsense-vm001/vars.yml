@@ -68,38 +68,39 @@ pfsense_dns_resolver:
       descr: "ElasticSearch host override"
 
 # WireGuard host-specific settings
-wireguard_local_tunnel_address: "10.100.0.2/32"
+wireguard_local_tunnel_address: "10.100.0.2"
+wireguard_local_tunnel_mask: "32"
 
 # WireGuard remote access (user tunnel wg1)
-wireguard_user_access_pfsense_vm001_peers:
-  - name: user1
-    public_key: "{{ vault_wireguard_user1_pfsense_vm001_public_key }}"
-    allowed_ips: "10.102.0.10/32"
-    endpoint: ""
+# wireguard_user_access_pfsense_vm001_peers:
+#   - name: user1
+#     public_key: "{{ vault_wireguard_user1_pfsense_vm001_public_key }}"
+#     allowed_ips: "10.102.0.10/32"
+#     endpoint: ""
 
-wireguard_remote_access_firewall_rules:
-  - name: "Allow user1 to pfsense-vm001 LAN (via user tunnel)"
-    interface: "opt7"
-    action: "pass"
-    protocol: "any"
-    source: "10.102.0.10/32"
-    destination: "{{ proxmox_site_lan }}"
-    descr: "Allow user1 on user tunnel to slave site networks"
+# wireguard_remote_access_firewall_rules:
+#   - name: "Allow user1 to pfsense-vm001 LAN (via user tunnel)"
+#     interface: "opt7"
+#     action: "pass"
+#     protocol: "any"
+#     source: "10.102.0.10/32"
+#     destination: "{{ proxmox_site_lan }}"
+#     descr: "Allow user1 on user tunnel to slave site networks"
 
-  - name: "Allow user1 to pfsense-vm1 LAN (via user tunnel + site-to-site)"
-    interface: "opt7"
-    action: "pass"
-    protocol: "any"
-    source: "10.102.0.10/32"
-    destination: "{{ hostvars['pfsense-vm1']['proxmox_site_lan'] }}"
-    descr: "Allow user1 on user tunnel to master site networks (via s2s)"
+#   - name: "Allow user1 to pfsense-vm1 LAN (via user tunnel + site-to-site)"
+#     interface: "opt7"
+#     action: "pass"
+#     protocol: "any"
+#     source: "10.102.0.10/32"
+#     destination: "{{ hostvars['pfsense-vm1']['proxmox_site_lan'] }}"
+#     descr: "Allow user1 on user tunnel to master site networks (via s2s)"
 
-pfsense_firewall_wireguard_user_wan_rules:
-  - name: "Allow WireGuard user VPN UDP inbound (51822)"
-    interface: "wan"
-    action: "pass"
-    protocol: "udp"
-    destination_port: "51822"
-    source: "any"
-    destination: "{{ pfsense_wan_ip }}"
-    descr: "Allow WireGuard remote user tunnel (UDP 51822)"
+# pfsense_firewall_wireguard_user_wan_rules:
+#   - name: "Allow WireGuard user VPN UDP inbound (51822)"
+#     interface: "wan"
+#     action: "pass"
+#     protocol: "udp"
+#     destination_port: "51822"
+#     source: "any"
+#     destination: "{{ pfsense_wan_ip }}"
+#     descr: "Allow WireGuard remote user tunnel (UDP 51822)"

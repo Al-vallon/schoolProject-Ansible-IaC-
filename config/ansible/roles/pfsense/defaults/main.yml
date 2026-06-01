@@ -135,28 +135,6 @@ pfsense_dhcp:
     range_from: "{{ pfsense_masked_lan_root }}.200.100"
     range_to: "{{ pfsense_masked_lan_root }}.200.200"
 
-pfsense_dhcp:
-  bastion:
-    interface: bastion
-    range_from: "{{ pfsense_masked_lan_root }}.99.100"    # ← valeur directe
-    range_to: "{{ pfsense_masked_lan_root }}.99.200"
-  critical:
-    interface: critical
-    range_from: "{{ pfsense_masked_lan_root }}.98.100"
-    range_to: "{{ pfsense_masked_lan_root }}.98.200"
-  management:
-    interface: management
-    range_from: "{{ pfsense_masked_lan_root }}.20.100"
-    range_to: "{{ pfsense_masked_lan_root }}.20.200"
-  user:
-    interface: user
-    range_from: "{{ pfsense_masked_lan_root }}.10.100"
-    range_to: "{{ pfsense_masked_lan_root }}.10.200"
-  guest:
-    interface: guest
-    range_from: "{{ pfsense_masked_lan_root }}.200.100"
-    range_to: "{{ pfsense_masked_lan_root }}.200.200"
-
 # pfsense_dhcp:
 #   lan:
 #     interface: lan
@@ -398,7 +376,7 @@ pfsense_firewall_wireguard_rules:
     destination: "{{ pfsense_wan_ip }}"
     descr: "Allow WireGuard VPN traffic"
 
-pfsense_firewall_wireguard_remote_access_rules: []
+# pfsense_firewall_wireguard_remote_access_rules: []
 
 # WAN UDP for WireGuard road-warrior listen ports (per-host; no dependency on tun_wg1)
-pfsense_firewall_wireguard_user_wan_rules: []
+# pfsense_firewall_wireguard_user_wan_rules: []
