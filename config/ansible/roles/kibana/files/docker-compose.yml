@@ -32,6 +32,8 @@ services:
     image: docker.elastic.co/beats/filebeat-oss:7.10.2
     container_name: filebeat
     user: root
+    ports:
+      - "514:514/udp"
     volumes:
       - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/log/auth.log:/var/log/auth.log:ro
