@@ -55,7 +55,8 @@
 # Wireguard
 - name: PfSense WireGuard Site-to-Site Configuration
   hosts: firewalls
-
+  gather_facts: false
+  become: false
   roles:
     - role: wireguard
       tags: [wireguard, S2S_wireguard]
