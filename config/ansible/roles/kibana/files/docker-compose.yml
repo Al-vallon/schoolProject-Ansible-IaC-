@@ -1,7 +1,14 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   kibana:
     image: docker.elastic.co/kibana/kibana-oss:7.10.2
     container_name: kibana
+    logging: *default-logging
     environment:
       - ELASTICSEARCH_HOSTS=http://172.17.0.1:9200
       - SERVER_NAME=kibana
@@ -17,6 +24,7 @@ services:
   elastalert2:
     image: jertel/elastalert2:2.27.0
     container_name: elastalert2
+    logging: *default-logging
     volumes:
       - ./elastalert/config.yaml:/opt/elastalert/config.yaml:ro
       - ./elastalert/rules:/opt/elastalert/rules:ro
@@ -31,6 +39,7 @@ services:
   filebeat:
     image: docker.elastic.co/beats/filebeat-oss:7.10.2
     container_name: filebeat
+    logging: *default-logging
     user: root
     ports:
       - "514:514/udp"
@@ -45,6 +54,7 @@ services:
   killswitch-ui:
     image: python:3.11-slim
     container_name: killswitch-ui
+    logging: *default-logging
     command: python /app/app.py
     ports:
       - "8080:8080"

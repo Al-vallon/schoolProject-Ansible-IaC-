@@ -7,21 +7,8 @@ filebeat.inputs:
     ignore_missing: true
     scan_frequency: 10s
 
-  - type: udp
-    enabled: true
-    host: "0.0.0.0:514"
-    max_message_size: 10KiB
-    fields:
-      source: pfsense
-    fields_under_root: true
-
 output.elasticsearch:
   hosts: ["172.17.0.1:9200"]
-  indices:
-    - index: "pfsense-logs-%{+yyyy.MM.dd}"
-      when.equals:
-        source: "pfsense"
-    - index: "filebeat-7.10.2-%{+yyyy.MM.dd}"
 
 setup.ilm.enabled: false
 setup.template.name: "filebeat-7.10.2"
