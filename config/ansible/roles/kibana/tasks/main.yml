@@ -50,23 +50,28 @@
       type: frequency
       index: filebeat-*
       num_events: 5
+
       timeframe:
         minutes: 2
+
       filter:
         - query:
             query_string:
-              query: 'system.auth.ssh.event:"Failed"'
+              query: 'message:"Failed password"'
+
       alert:
-        - debug
+        - discord
+
+      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+
+      discord_username: "ElastAlert2"
+      discord_emoji_title: ":warning:"
+
       alert_text: |
-        SSH brute force détecté sur {0} !
-        IP source    : {1}
-        Utilisateur  : {2}
-        Tentatives   : {3}
+        SSH brute force détecté !
+        Nombre de tentatives : {0}
+
       alert_text_args:
-        - beat.hostname
-        - system.auth.ssh.ip
-        - system.auth.user
         - num_hits
 
 - name: Copy rule — pfSense WAN blocks
@@ -85,11 +90,13 @@
             query_string:
               query: 'action:"block" AND interface:"WAN"'
       alert:
-        - debug
+        - discord
+      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_emoji_title: ":warning:"
+      discord_username: "ElastAlert2"
       alert_text: |
-        Pic de blocages pfSense WAN détecté !
-        Nombre d'événements : {0}
-        Fenêtre de temps    : 5 minutes
+        SSH brute force détecté !
+        Tentatives : {0}
       alert_text_args:
         - num_hits
 
@@ -110,10 +117,15 @@
       realert:
         minutes: 10
       alert:
-        - debug
+        - discord
+      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_emoji_title: ":warning:"
+      discord_username: "ElastAlert2"
       alert_text: |
-        CRITIQUE : Cluster Elasticsearch en état RED !
-        Vérifier immédiatement les noeuds du cluster.
+        SSH brute force détecté !
+        Tentatives : {0}
+      alert_text_args:
+        - num_hits
 
 - name: Copy rule — Elasticsearch cluster YELLOW
   ansible.builtin.copy:
@@ -132,10 +144,15 @@
       realert:
         minutes: 30
       alert:
-        - debug
+        - discord
+      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_emoji_title: ":warning:"
+      discord_username: "ElastAlert2"
       alert_text: |
-        AVERTISSEMENT : Cluster Elasticsearch en état YELLOW.
-        Des réplicas sont manquants — surveiller l'évolution.
+        SSH brute force détecté !
+        Tentatives : {0}
+      alert_text_args:
+        - num_hits
 
 # ────────────────────────────────────────────
 # Filebeat — répertoire et config
