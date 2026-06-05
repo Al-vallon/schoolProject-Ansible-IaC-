@@ -54,7 +54,6 @@ services:
   killswitch-ui:
     image: python:3.11-slim
     container_name: killswitch-ui
-    logging: *default-logging
     command: python /app/app.py
     ports:
       - "8080:8080"
@@ -62,7 +61,7 @@ services:
       - ./killswitch/app.py:/app/app.py:ro
       - ./killswitch/api_key:/app/api_key:ro
     environment:
-      - PFSENSE_HOST=192.168.0.1
+      - PFSENSE_HOST=10.2.20.1
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -62,9 +62,9 @@
       alert:
         - discord
 
-      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_webhook_url: "{{ discord_webhook_url }}"
 
-      discord_username: "ElastAlert2"
+      discord_username: "{{ discord_username }}"
       discord_emoji_title: ":warning:"
 
       alert_text: |
@@ -91,9 +91,9 @@
               query: 'action:"block" AND interface:"WAN"'
       alert:
         - discord
-      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_webhook_url: "{{ discord_webhook_url }}"
       discord_emoji_title: ":warning:"
-      discord_username: "ElastAlert2"
+      discord_username: "{{ discord_username }}"
       alert_text: |
         SSH brute force détecté !
         Tentatives : {0}
@@ -118,9 +118,9 @@
         minutes: 10
       alert:
         - discord
-      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_webhook_url: "{{ discord_webhook_url }}"
       discord_emoji_title: ":warning:"
-      discord_username: "ElastAlert2"
+      discord_username: "{{ discord_username }}"
       alert_text: |
         SSH brute force détecté !
         Tentatives : {0}
@@ -145,9 +145,9 @@
         minutes: 30
       alert:
         - discord
-      discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+      discord_webhook_url: "{{ discord_webhook_url }}"
       discord_emoji_title: ":warning:"
-      discord_username: "ElastAlert2"
+      discord_username: "{{ discord_username }}"
       alert_text: |
         SSH brute force détecté !
         Tentatives : {0}
@@ -192,7 +192,7 @@
   ansible.builtin.copy:
     content: "{{ pfsense_killswitch_api_key.stdout | trim }}"
     dest: /opt/kibana/killswitch/api_key
-    mode: '0600'
+    mode: '0644'
   no_log: true
 
 # ────────────────────────────────────────────

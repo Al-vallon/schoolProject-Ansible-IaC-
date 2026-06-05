@@ -60,3 +60,6 @@ netbox_redis_version: "7"
 
 # pfSense sync plugin config
 pfsense_sync_interval: 300
+
+discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+discord_username: "ElastAlert2"
