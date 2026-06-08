@@ -70,7 +70,8 @@ cd config/ansible
 ./run.sh
 ```
 
-> NOTE: Limit the host that will be configured with `--limit`
+> [!NOTE] 
+> Limit the host that will be configured with `--limit`
 >
 > - Example:
 >   to configure only hosts on the Proxmox vm1 :
@@ -80,6 +81,11 @@ cd config/ansible
 >     ./run.sh --limit vm1-1,vm1-2
 >   ```
 >   Other hosts (vm001-1, etc.) will be ignored
+
+> [!TIP]
+> You can also disable the default ssh-agent behavior
+> using the option `--ssh-agent`
+
 
 ### Adding a new service
 

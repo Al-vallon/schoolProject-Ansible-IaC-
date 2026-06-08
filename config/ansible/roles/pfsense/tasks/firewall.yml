@@ -57,7 +57,7 @@
 - name: Add WireGuard WAN rules to aggregate list
   ansible.builtin.set_fact:
     pfsense_all_fw_rules: >-
-      {{ (pfsense_all_fw_rules | default([])) + [{
+      {{ (pfsense_all_fw_rules) + [{
         'name':             item.name,
         'interface':        item.interface,
         'action':           item.action,
@@ -68,13 +68,12 @@
         'destination_port': item.destination_port | default(omit),
         'state':            'present'
       }] }}
-  loop: "{{ pfsense_firewall_wireguard_rules | default([]) }}"
+  loop: "{{ pfsense_firewall_wireguard_rules }}"
   loop_control:
     label: "{{ item.name }}"
   when:
     - pfsense_firewall_wireguard_rules is defined
     - wireguard_pfsense_can_assign_interface | default(false) | bool
-  tags: [pfsense, wireguard]
 
 # - name: Add WireGuard user listen port WAN rules to aggregate list
 #   ansible.builtin.set_fact:

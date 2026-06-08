@@ -1,21 +1,4 @@
 ---
-# WireGuard site-to-site configuration (Phase 1)
-# Tunnel network: 10.100.0.0/24
-# Master: 10.100.0.1/32
-# Slave 1: 10.100.0.2/32
-# Listen port: 51820/UDP
-
-wireguard_site_to_site:
-  enabled: true
-  tunnel_network: "10.100.0.0/24"
-  listen_port: 51820
-  protocol: "udp"
-  descr: "Site-to-site WireGuard tunnel (Phase 1)"
-
-# pfSense interface configuration for WireGuard tunnel
-wireguard_assigned_interface: "opt6"
-wireguard_assigned_descr: "OPT6"
-wireguard_assigned_device: "tun_wg0"
 
 # Firewall rules for site-to-site tunnel (Phase 1)
 # These rules allow the WireGuard tunnel traffic and site-to-site communication

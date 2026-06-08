@@ -1,32 +1,13 @@
 ---
-# Install WireGuard package from pfSense repository
-# Phase 1: Site-to-site tunnel prerequisites
-# WireGuard (pfSense-pkg-WireGuard) is bundled with pfSense 2.8.1+
-
-- name: Check whether pfSense WireGuard package is installed
-  ansible.builtin.raw: >-
-    pkg info pfSense-pkg-WireGuard 2>/dev/null | head -1 || echo "NOT_INSTALLED"
-  register: wireguard_pfsense_pkg_check
-  changed_when: false
+- name: Remove Wireguard package
+  ansible.builtin.raw: >
+    pkg delete -y pfSense-pkg-WireGuard 2>/dev/null || true
+  changed_when: true
 
 - name: Install pfSense WireGuard package
   ansible.builtin.raw: pkg install -y pfSense-pkg-WireGuard
-  when: "'NOT_INSTALLED' in (wireguard_pfsense_pkg_check.stdout | default(''))"
   register: wireguard_pfsense_pkg_install
   changed_when: "'Installing pfSense-pkg-WireGuard' in wireguard_pfsense_pkg_install.stdout"
-
-# - name: Verify WireGuard kernel module is loaded
-#   ansible.builtin.raw: kldstat | grep -q if_wg && echo "LOADED" || echo "NOT_LOADED"
-#   register: wireguard_wg_module_check
-#   changed_when: false
-
-# - name: Load WireGuard kernel module if not already loaded
-#   ansible.builtin.raw: >-
-#     kldload if_wg 2>&1 && echo "LOADED" || echo "FAILED"
-#   register: wireguard_kldload
-#   changed_when: "'LOADED' in wireguard_kldload.stdout"
-#   failed_when: false
-#   when: "'NOT_LOADED' in (wireguard_wg_module_check.stdout | default(''))"
 
 - name: Verify WireGuard binary is available
   ansible.builtin.raw: which wg && echo "AVAILABLE" || echo "NOT_FOUND"

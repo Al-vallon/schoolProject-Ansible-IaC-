@@ -70,4 +70,4 @@ netbox_redis_version: "7"
 # pfSense sync plugin config
 pfsense_sync_interval: 300
 
-# WireGuard config is now in group_vars/all/wireguard.yml
+# WireGuard config is now in group_vars/all/

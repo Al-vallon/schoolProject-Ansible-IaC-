@@ -10,20 +10,7 @@
   ansible.builtin.include_tasks: site_to_site.yml
   tags: [wireguard, S2S_wireguard]
 
-# - name: WireGuard user access configuration
-#   ansible.builtin.include_tasks: user_access.yml
-#   tags: [wireguard, user_wireguard]
-
-# - name: Re-apply pfSense firewall rules after WireGuard interfaces
-#   ansible.builtin.include_role:
-#     name: pfsense
-#     tasks_from: firewall.yml
-#   when:
-#     - not ansible_check_mode
-#     - wireguard_refresh_pfsense_firewall | default(true) | bool
-#   tags: [wireguard, S2S_wireguard]
-
-- name: Debug WireGuard configuration status
+- name: Show WireGuard configuration status
   ansible.builtin.debug:
     msg:
       - "WireGuard site-to-site tunnel configured for {{ inventory_hostname }}"

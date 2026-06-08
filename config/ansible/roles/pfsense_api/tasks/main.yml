@@ -155,7 +155,4 @@
     - (pfsense_api_vault_login.status | default(0)) == 200
   no_log: true
   tags: [pfsense]
-  when:
-    - (pfsense_api_vault_login.status | default(0)) == 200
-  no_log: true
-  tags: [pfsense]
+  
