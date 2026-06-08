@@ -1,0 +1,6 @@
+---
+- name: Restart Filebeat vm001-1
+  ansible.builtin.command:
+    cmd: docker compose restart filebeat
+    chdir: /opt/filebeat
+  changed_when: true

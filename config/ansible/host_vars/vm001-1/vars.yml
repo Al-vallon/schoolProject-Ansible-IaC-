@@ -2,3 +2,6 @@
 # The pfSense firewall this host sits behind
 netbox_pfsense_host: pfsense-vm001
 netbox_pfsense_api_ip: "{{ pfsense_vm001_masked_lan_root }}.98.1"
+elasticsearch_host: "10.2.20.100"
+elasticsearch_port: 9200
+filebeat_base_dir: /opt/filebeat
