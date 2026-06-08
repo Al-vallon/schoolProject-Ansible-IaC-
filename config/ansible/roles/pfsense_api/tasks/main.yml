@@ -4,23 +4,6 @@
 # The API key is created via the REST API itself using local auth (admin password).
 # Once generated, it is stored as a host fact for the netbox role to consume.
 
-# GUARD: Prevent double execution when role runs both as pfsense dependency and separate play
-- name: "[GUARD] Check if pfsense_api has already executed"
-  ansible.builtin.stat:
-    path: /var/db/pfsense_api_key
-  register: pfsense_api_key_file_check
-  changed_when: false
-  when: not ansible_check_mode
-
-- name: "[GUARD] Skip pfsense_api if already executed in this play run"
-  ansible.builtin.debug:
-    msg: "pfsense_api already executed in this play run (key file exists). Skipping..."
-  when: pfsense_api_key_file_check.stat.exists | default(false)
-
-- name: "[GUARD] End play if pfsense_api already executed"
-  ansible.builtin.meta: end_host
-  when: pfsense_api_key_file_check.stat.exists | default(false)
-
 - name: Get installed pfSense API package version
   ansible.builtin.raw: >
     pkg info pfSense-pkg-RESTAPI 2>/dev/null | head -1 || echo "NOT_INSTALLED"
@@ -43,8 +26,8 @@
   register: pfsense_api_pkg_download
   changed_when: pfsense_api_pkg_download.rc == 0
   when: >
-    'NOT_INSTALLED' in (pfsense_api_pkg_check.stdout | default('')) or
-    pfsense_api_expected_pkg not in (pfsense_api_pkg_check.stdout | default(''))
+    'NOT_INSTALLED' in pfsense_api_pkg_check.stdout or
+    pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout
 
 - name: Install pfSense API package
   ansible.builtin.raw: >
@@ -52,8 +35,8 @@
   register: pfsense_api_pkg_install
   changed_when: "'Extracting' in pfsense_api_pkg_install.stdout"
   when: >
-    'NOT_INSTALLED' in (pfsense_api_pkg_check.stdout | default('')) or
-    pfsense_api_expected_pkg not in (pfsense_api_pkg_check.stdout | default(''))
+    'NOT_INSTALLED' in pfsense_api_pkg_check.stdout or
+    pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout
 
 - name: Wait for pfSense API to be available
   ansible.builtin.raw: >
@@ -65,14 +48,11 @@
   changed_when: false
   failed_when: false
   register: pfsense_api_wait
-  when: not ansible_check_mode
 
 - name: Verify pfSense API responded
   ansible.builtin.fail:
     msg: "pfSense API did not respond after 150 seconds"
-  when:
-    - not ansible_check_mode
-    - (pfsense_api_wait.rc | default(0)) != 0
+  when: pfsense_api_wait.rc != 0
 
 - name: Verify API key authentication is enabled
   ansible.builtin.script:
@@ -81,32 +61,27 @@
   register: pfsense_api_enable_keyauth
   changed_when: false
   failed_when: "'OK' not in pfsense_api_enable_keyauth.stdout"
-  when: not ansible_check_mode
 
 - name: Check if API key file already exists
   ansible.builtin.raw: >
     test -f /var/db/pfsense_api_key && cat /var/db/pfsense_api_key || echo "NOKEY"
   register: pfsense_api_existing_key
   changed_when: false
-  when: not ansible_check_mode
 
 - name: Validate existing API key
   ansible.builtin.script:
-    cmd: pfsense_api_setup.py validate-key "{{ pfsense_api_existing_key.stdout | default('') | trim }}"
+    cmd: pfsense_api_setup.py validate-key "{{ pfsense_api_existing_key.stdout | trim }}"
     executable: /usr/local/bin/python3.11
   register: pfsense_api_key_valid
   changed_when: false
   failed_when: false
-  when:
-    - not ansible_check_mode
-    - pfsense_api_existing_key.stdout | default('') | trim != "NOKEY"
+  when: pfsense_api_existing_key.stdout | trim != "NOKEY"
 
 - name: Remove invalid API key file
   ansible.builtin.raw: rm -f /var/db/pfsense_api_key
   when:
-    - pfsense_api_existing_key.stdout | default('') | trim != "NOKEY"
+    - pfsense_api_existing_key.stdout | trim != "NOKEY"
     - "'VALID' not in (pfsense_api_key_valid.stdout | default(''))"
-    - not ansible_check_mode
   changed_when: true
 
 - name: Generate API key via pfSense REST API
@@ -114,24 +89,19 @@
     cmd: pfsense_api_setup.py generate-key "{{ pfsense_admin_password }}"
     executable: /usr/local/bin/python3.11
   register: pfsense_api_key_generated
-  when:
-    - not ansible_check_mode
-    - >
-      pfsense_api_existing_key.stdout | default('') | trim == "NOKEY" or
-      'VALID' not in (pfsense_api_key_valid.stdout | default(''))
+  when: >
+    pfsense_api_existing_key.stdout | trim == "NOKEY" or
+    'VALID' not in (pfsense_api_key_valid.stdout | default(''))
   changed_when: pfsense_api_key_generated is not skipped
 
 - name: Read API key from file
   ansible.builtin.raw: cat /var/db/pfsense_api_key
   register: pfsense_api_key_file
   changed_when: false
-  when: not ansible_check_mode
 
 - name: Set pfSense API key fact
   ansible.builtin.set_fact:
     pfsense_api_key: "{{ pfsense_api_key_file.stdout | trim }}"
-  when: not ansible_check_mode
-
 
 - name: Fail if Vault credentials are missing
   ansible.builtin.fail:
@@ -181,6 +151,10 @@
         name: "{{ inventory_hostname }}"
         host: "{{ pfsense_wan_ip | default(ansible_host | default('')) }}"
         api_key: "{{ pfsense_api_key }}"
+  when:
+    - (pfsense_api_vault_login.status | default(0)) == 200
+  no_log: true
+  tags: [pfsense]
   when:
     - (pfsense_api_vault_login.status | default(0)) == 200
   no_log: true

@@ -1,3 +1,4 @@
+---
 # Configure WireGuard site-to-site tunnel via pfSense REST API (10.100.0.0/24)
 
 - name: Validate WireGuard required variables
@@ -19,28 +20,56 @@
   ansible.builtin.set_fact:
     wireguard_api_key: "{{ wireguard_pfsense_api_key_raw.stdout | trim }}"
 
+# - name: Get existing WireGuard tunnels
+#   pfrest.pfsense.vpn_wireguard_tunnels_info:
+#     api_host: "{{ pfsense_wan_ip }}"
+#     api_key: "{{ wireguard_api_key }}"
+#     validate_certs: false
+#   # register: wireguard_existing_tunnels
+#   delegate_to: localhost
+#   # become: false
+
+# The pfrest module seems to be broken for this sepcific task, so we
+# use the URI to call the API directly
 - name: Get existing WireGuard tunnels
-  pfrest.pfsense.vpn_wireguard_tunnel_info:
-    api_host: "{{ pfsense_wan_ip }}"
-    api_key: "{{ wireguard_api_key }}"
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnels"
+    method: GET
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
     validate_certs: false
-  register: wireguard_existing_tunnels
+    status_code: [200]
   delegate_to: localhost
   become: false
+  register: wireguard_existing_tunnels
 
-- name: Set existing tunnel fact if present
+- name: Extract existing wg0 tunnel
   ansible.builtin.set_fact:
     wireguard_existing_tunnel: >-
-      {%- if wireguard_existing_tunnels.data is sequence and wireguard_existing_tunnels.data is not string and wireguard_existing_tunnels.data | length > 0 -%}
-        {{ wireguard_existing_tunnels.data
-           | selectattr('descr', 'equalto', 'wg0')
-           | list
-           | first | default({}) }}
-      {%- elif wireguard_existing_tunnels.data is mapping and wireguard_existing_tunnels.data.keys() | list | length > 0 -%}
-        {{ wireguard_existing_tunnels.data }}
-      {%- else -%}
-        {}
-      {%- endif -%}
+      {{
+        (
+          (wireguard_existing_tunnels.data
+          | selectattr('descr', 'equalto', 'wg0')
+          | list
+          | first
+        ) | default({})
+      }}
+
+# - name: Set existing tunnel fact if present
+#   ansible.builtin.set_fact:
+#     wireguard_existing_tunnel: >-
+#       {%- if wireguard_existing_tunnels.data is sequence and wireguard_existing_tunnels.data is not string and wireguard_existing_tunnels.data | length > 0 -%}
+#         {{ wireguard_existing_tunnels.data
+#            | selectattr('descr', 'equalto', 'wg0')
+#            | list
+#            | first | default({}) }}
+#       {%- elif wireguard_existing_tunnels.data is mapping and wireguard_existing_tunnels.data.keys() | list | length > 0 -%}
+#         {{ wireguard_existing_tunnels.data }}
+#       {%- else -%}
+#         {}
+#       {%- endif -%}
 
 - name: Debug existing tunnel fact
   ansible.builtin.debug:
@@ -52,6 +81,64 @@
       - "data type: {{ wireguard_existing_tunnels.data | type_debug }}"
       - "data value: {{ wireguard_existing_tunnels.data }}"
       - "data keys: {{ wireguard_existing_tunnels.data.keys() | list if wireguard_existing_tunnels.data is mapping else 'not a dict' }}"
+
+- name: Get API endpoints for WireGuard
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnel/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      enabled: "{{ wireguard.enabled | bool }}"
+      descr: "wg0"
+      listenport: "{{ wireguard.listen_port | int }}"
+      addresses:
+        - address: "{{ wireguard.address }}"
+          mask: "{{ wireguard.mask | int }}"
+      privatekey: "{{ wireguard.private_key }}"
+    validate_certs: false
+    status_code: [200, 201, 400, 404, 405]
+  delegate_to: localhost
+  become: false
+  register: wireguard_tunnel_test
+
+- name: Debug tunnel creation attempt
+  ansible.builtin.debug:
+    var: wireguard_tunnel_test.json
+
+- name: Test POST on tunnel singular endpoint
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnel/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      enabled: true
+      descr: "wg0-test"
+      listenport: 51820
+      addresses:
+        - address: "10.0.0.1"
+          mask: 24
+      privatekey: "test"
+    validate_certs: false
+    status_code: [200, 201, 400, 404, 405, 422]
+    return_content: true
+  delegate_to: localhost
+  become: false
+  register: wireguard_tunnel_test
+  ignore_errors: true
+
+- name: Debug tunnel creation attempt
+  ansible.builtin.debug:
+    msg:
+      - "status: {{ wireguard_tunnel_test.status }}"
+      - "body: {{ wireguard_tunnel_test.content }}"
 
 - name: Create WireGuard tunnel (first run)
   pfrest.pfsense.vpn_wireguard_tunnel:
@@ -65,8 +152,8 @@
       - address: "{{ wireguard.address }}"
         mask: "{{ wireguard.mask }}"
     privatekey: "{{ wireguard.private_key }}"
-    lookup_fields:
-      - "descr"
+    # lookup_fields:
+    #   - "wg0"
     validate_certs: false
   delegate_to: localhost
   become: false
@@ -92,7 +179,7 @@
   delegate_to: localhost
   become: false
   register: wireguard_tunnel_updated
-  when: wireguard_existing_tunnel.id is not defined
+  when: wireguard_existing_tunnel.id is defined
 
 - name: Set tunnel name
   ansible.builtin.set_fact:
@@ -176,7 +263,19 @@
   when: not ansible_check_mode
 
 
-# Configure WireGuard site-to-site tunnel via pfSense REST API
+
+
+
+
+
+
+
+
+
+
+# ---
+# ---
+# # Configure WireGuard site-to-site tunnel via pfSense REST API
 
 # - name: Validate WireGuard required variables
 #   ansible.builtin.assert:
@@ -197,39 +296,11 @@
 #   ansible.builtin.set_fact:
 #     wireguard_api_key: "{{ wireguard_pfsense_api_key_raw.stdout | trim }}"
 
-# - name: Display WireGuard API key
-#   ansible.builtin.debug:
-#     msg: "WireGuard API key: '{{ wireguard_api_key }}'"
-
-# - name: Get existing WireGuard tunnels
+# - name: Configure WireGuard tunnel
 #   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnels"
-#     method: GET
-#     headers:
-#       X-API-Key: "{{ wireguard_api_key }}"
-#       Content-Type: "application/json"
-#     validate_certs: false
-#     status_code: [200]
-#   delegate_to: localhost
-#   become: false
-#   register: wireguard_existing_tunnels
-
-# - name: Debug raw tunnel list
-#   ansible.builtin.debug:
-#     var: wireguard_existing_tunnels.json
-
-# - name: Set existing tunnel fact if present
-#   ansible.builtin.set_fact:
-#     wireguard_existing_tunnel: >-
-#       {{ wireguard_existing_tunnels.json.data
-#          | selectattr('descr', 'equalto', 'wg0')
-#          | list
-#          | first | default({}) }}
-
-# - name: Create WireGuard tunnel (first run)
-#   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnel"
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnel?id=0"
 #     method: POST
+#     follow_redirects: all
 #     headers:
 #       X-API-Key: "{{ wireguard_api_key }}"
 #       Content-Type: "application/json"
@@ -243,41 +314,23 @@
 #           mask: "{{ wireguard.mask | int }}"
 #       privatekey: "{{ wireguard.private_key }}"
 #     validate_certs: false
-#     status_code: [200, 201]
+#     status_code: [200, 201, 400]
+#     return_content: true
 #   delegate_to: localhost
 #   become: false
-#   register: wireguard_tunnel_created
-#   when: wireguard_existing_tunnel.id is not defined
+#   register: wireguard_tunnel
 
-# - name: Update WireGuard tunnel (subsequent runs)
-#   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnels/{{ wireguard_existing_tunnel.id }}/"
-#     method: PUT
-#     headers:
-#       X-API-Key: "{{ wireguard_api_key }}"
-#       Content-Type: "application/json"
-#     body_format: json
-#     body:
-#       enabled: "{{ wireguard.enabled | bool }}"
-#       descr: "wg0"
-#       listenport: "{{ wireguard.listen_port | int }}"
-#       addresses:
-#         - address: "{{ wireguard.address }}"
-#           mask: "{{ wireguard.mask | int }}"
-#       privatekey: "{{ wireguard.private_key }}"
-#     validate_certs: false
-#     status_code: [200]
-#   delegate_to: localhost
-#   become: false
-#   register: wireguard_tunnel_updated
-#   when: wireguard_existing_tunnel.id is defined
+# - name: Debug tunnel response
+#   ansible.builtin.debug:
+#     msg: "status={{ wireguard_tunnel.status }}, body={{ wireguard_tunnel.content }}"
+
+# - name: Debug tunnel response
+#   ansible.builtin.debug:
+#     msg: "status={{ wireguard_tunnel.status }}, body={{ wireguard_tunnel.content }}"
 
 # - name: Set tunnel name
 #   ansible.builtin.set_fact:
-#     wireguard_tunnel_name: >-
-#       {{ wireguard_tunnel_created.json.data.name
-#          if wireguard_existing_tunnel.id is not defined
-#          else wireguard_existing_tunnel.name }}
+#     wireguard_tunnel_name: "{{ wireguard_tunnel.json.data.name }}"
 
 # - name: Debug tunnel name
 #   ansible.builtin.debug:
@@ -285,8 +338,9 @@
 
 # - name: Enable WireGuard service
 #   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/settings/"
-#     method: PUT
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/settings"
+#     method: PATCH
+#     follow_redirects: all
 #     headers:
 #       X-API-Key: "{{ wireguard_api_key }}"
 #       Content-Type: "application/json"
@@ -302,8 +356,9 @@
 
 # - name: Get existing WireGuard peers
 #   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/peers/"
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/peers"
 #     method: GET
+#     follow_redirects: all
 #     headers:
 #       X-API-Key: "{{ wireguard_api_key }}"
 #       Content-Type: "application/json"
@@ -315,39 +370,41 @@
 
 # - name: Create or update WireGuard peers
 #   ansible.builtin.uri:
-#     url: >-
-#       https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/peers/{{
-#         '/' + (wireguard_existing_peers.json.data
-#                | selectattr('publickey', 'equalto', item.public_key)
-#                | list | first | default({}) ).id | string
-#         if (wireguard_existing_peers.json.data
-#             | selectattr('publickey', 'equalto', item.public_key)
-#             | list | length) > 0
-#         else ''
-#       }}
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/peer"
 #     method: >-
-#       {{ 'PUT'
+#       {{ 'PATCH'
 #          if (wireguard_existing_peers.json.data
 #              | selectattr('publickey', 'equalto', item.public_key)
 #              | list | length) > 0
 #          else 'POST' }}
+#     follow_redirects: all
 #     headers:
 #       X-API-Key: "{{ wireguard_api_key }}"
 #       Content-Type: "application/json"
 #     body_format: json
-#     body:
-#       enabled: true
-#       tun: "{{ wireguard_tunnel_name }}"
-#       descr: "{{ item.name }}"
-#       publickey: "{{ item.public_key }}"
-#       endpoint: "{{ item.endpoint.split(':')[0] }}"
-#       port: "{{ item.endpoint.split(':')[1] | int }}"
-#       allowedips: >-
-#         {{ item.allowed_ips
-#            | map('regex_replace', '^(.+)/(.+)$', '{"address": "\1", "mask": \2}')
-#            | map('from_json')
-#            | list }}
-#       persistentkeepalive: 25
+#     body: >-
+#       {{
+#         {
+#           'enabled': true,
+#           'tun': wireguard_tunnel_name,
+#           'descr': item.name,
+#           'publickey': item.public_key,
+#           'endpoint': item.endpoint.split(':')[0],
+#           'port': item.endpoint.split(':')[1] | int,
+#           'allowedips': item.allowed_ips
+#             | map('regex_replace', '^(.+)/(.+)$', '{"address": "\1", "mask": \2}')
+#             | map('from_json') | list,
+#           'persistentkeepalive': 25
+#         } | combine(
+#           {'id': (wireguard_existing_peers.json.data
+#                   | selectattr('publickey', 'equalto', item.public_key)
+#                   | list | first).id}
+#           if (wireguard_existing_peers.json.data
+#               | selectattr('publickey', 'equalto', item.public_key)
+#               | list | length) > 0
+#           else {}
+#         )
+#       }}
 #     validate_certs: false
 #     status_code: [200, 201]
 #   loop: "{{ wireguard.peers }}"
@@ -358,8 +415,9 @@
 
 # - name: Apply WireGuard configuration
 #   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/apply/"
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/apply"
 #     method: POST
+#     follow_redirects: all
 #     headers:
 #       X-API-Key: "{{ wireguard_api_key }}"
 #       Content-Type: "application/json"
@@ -370,10 +428,11 @@
 #   delegate_to: localhost
 #   become: false
 
-# - name: Verify WireGuard tunnel interface exists
+# - name: Verify WireGuard tunnel exists
 #   ansible.builtin.uri:
-#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnels/"
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnel"
 #     method: GET
+#     follow_redirects: all
 #     headers:
 #       X-API-Key: "{{ wireguard_api_key }}"
 #       Content-Type: "application/json"
@@ -392,10 +451,9 @@
 #     state: present
 #   when:
 #     - not ansible_check_mode
-#     - wireguard_verify.json.data | default([]) | length > 0
+#     - wireguard_verify.json.data is defined
 
 # - name: Mark site-to-site WireGuard interface as ready
 #   ansible.builtin.set_fact:
-#     wireguard_pfsense_can_assign_interface: >-
-#       {{ wireguard_verify.json.data | default([]) | length > 0 }}
+#     wireguard_pfsense_can_assign_interface: "{{ wireguard_verify.json.data is defined }}"
 #   when: not ansible_check_mode
