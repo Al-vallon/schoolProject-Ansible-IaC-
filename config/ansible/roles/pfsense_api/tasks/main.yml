@@ -16,10 +16,7 @@
 
 - name: Remove outdated pfSense API package
   ansible.builtin.raw: >
-    pkg delete -y pfSense-pkg-RESTAPI
-  when:
-    - "'NOT_INSTALLED' not in pfsense_api_pkg_check.stdout"
-    - "pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout"
+    pkg delete -y pfSense-pkg-RESTAPI 2>/dev/null || true
   changed_when: true
 
 - name: Download pfSense API package
