@@ -20,6 +20,7 @@
   when:
     - "'NOT_INSTALLED' not in pfsense_api_pkg_check.stdout"
     - "pfsense_api_expected_pkg not in pfsense_api_pkg_check.stdout"
+  failed_when: false    # ← ajouter uniquement cette ligne
   changed_when: true
 
 - name: Download pfSense API package

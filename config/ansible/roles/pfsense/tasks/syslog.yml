@@ -1,0 +1,25 @@
+---
+- name: Configure pfSense remote syslog
+  ansible.builtin.uri:
+    url: "https://{{ ansible_host }}/api/v2/system/log/settings"
+    method: PUT
+    headers:
+      X-API-Key: "{{ pfsense_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      remoteserver: "10.2.20.100"
+      remoteserver_port: 514
+      remoteserver_enable: true
+      logall: true
+    validate_certs: false
+    status_code: [200, 204]
+  register: pfsense_syslog_result
+  failed_when:
+    - pfsense_syslog_result.status not in [200, 204]
+  no_log: true
+
+- name: Debug syslog config result
+  ansible.builtin.debug:
+    msg: "Syslog configured: {{ pfsense_syslog_result.status }}"
+  when: pfsense_syslog_result is defined

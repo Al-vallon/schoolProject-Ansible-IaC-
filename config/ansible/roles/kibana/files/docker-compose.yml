@@ -50,6 +50,7 @@ services:
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    command: ["filebeat", "-e", "-strict.perms=false"]
 
   killswitch-ui:
     image: python:3.11-slim

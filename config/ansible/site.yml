@@ -58,3 +58,14 @@
       ansible.builtin.include_role:
         name: kibana
         tasks_from: filebeat_vm001-1
+
+# pfSense syslog → vm001-2 Filebeat
+- name: PfSense Syslog Configuration
+  hosts: pfsense-vm001
+  gather_facts: false
+  tasks:
+    - name: Configure pfSense remote syslog
+      ansible.builtin.include_role:
+        name: pfsense
+        tasks_from: syslog
+      tags: [pfsense_syslog]
