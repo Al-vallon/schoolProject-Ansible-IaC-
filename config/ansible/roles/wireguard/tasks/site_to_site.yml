@@ -154,7 +154,7 @@
       enabled: true
       tun: "{{ wireguard_new_tunnel.name }}"
       endpoint: "{{ item.endpoint }}"
-      port : "{{ item.port | string }}"
+      port: "{{ item.port | string }}"
       descr: "{{ item.name }}"
       persistentkeepalive: 25
       publickey: "{{ item.public_key }}"
@@ -182,12 +182,8 @@
   delegate_to: localhost
   become: false
 
-- name: Wait some time to let application go throygh
-  pfsensible.core.pfsense_interface:
-    seconds: "10"
-
 - name: Add interface for Wireguard
-  ansible.builtin.pause:
+  pfsensible.core.pfsense_interface:
     descr: "S2S_WireGuard"
     interface: "{{ wireguard_new_tunnel.name }}"
-    enable: True
+    enable: true
