@@ -5,14 +5,13 @@ import ssl
 import os
 import urllib.request
 
-PFSENSE_HOST = os.environ.get('PFSENSE_HOST', '192.168.0.1')
-API_KEY_FILE = '/app/api_key'
+PFSENSE_HOSTS = json.loads(os.environ['PFSENSE_HOSTS'])
+API_KEYS_FILE = '/app/api_keys.json'
 RULE_DESCR = 'KILL SWITCH block all WAN'
 PORT = 8080
 
 
 HTML = """<!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -98,7 +97,6 @@ function setState(state) {
   } else {
     statusEl.classList.add('loading');
     label.textContent = 'Erreur ou chargement';
-    sub.textContent = '';
     btn.disabled = true;
   }
 }
@@ -107,6 +105,7 @@ async function toggle() {
   const action = currentState === 'active' ? 'activate' : 'deactivate';
 
   setState('loading');
+
   try {
     const r = await fetch('/' + action, { method: 'POST' });
     const d = await r.json();
@@ -142,21 +141,19 @@ def ssl_ctx():
     return ctx
 
 
-def get_api_key():
-    with open(API_KEY_FILE) as f:
-        return f.read().strip()
+def get_api_keys():
+    with open(API_KEYS_FILE) as f:
+        return json.load(f)
 
 
-def api_request(method, path, body=None):
-    # FIX IMPORTANT : suppression slash final obligatoire
+def api_request(host, method, path, body=None):
     path = path.rstrip('/')
-
-    url = f"https://{PFSENSE_HOST}/api/v2{path}"
+    url = f"https://{host}/api/v2{path}"
 
     data = json.dumps(body).encode() if body else None
 
     req = urllib.request.Request(url, data=data, method=method)
-    req.add_header('X-API-Key', get_api_key())
+    req.add_header('X-API-Key', get_api_keys()[host])
     req.add_header('Content-Type', 'application/json')
 
     opener = urllib.request.build_opener(
@@ -167,40 +164,69 @@ def api_request(method, path, body=None):
     return json.loads(resp.read())
 
 
-def get_rule():
-    try:
-        data = api_request('GET', '/firewall/rules')
+def get_status():
+    """Returns 'active' if the kill switch is enabled (disabled=False) on
+    every reachable pfSense host, 'inactive' if it is disabled (or absent)
+    on every reachable host, or None if hosts disagree or none reachable."""
+    states = []
 
-        for rule in data.get('data', []):
-            if rule.get('descr') == RULE_DESCR:
-                return rule
+    for host in PFSENSE_HOSTS:
+        try:
+            data = api_request(host, 'GET', '/firewall/rules')
 
+            disabled = True
+            for rule in data.get('data', []):
+                if rule.get('descr') == RULE_DESCR:
+                    disabled = rule.get('disabled', False)
+                    break
+
+            states.append(not disabled)
+
+        except Exception:
+            continue
+
+    if not states:
         return None
 
-    except Exception:
-        return None
+    if all(states):
+        return 'active'
+
+    if not any(states):
+        return 'inactive'
+
+    return None
 
 
 def set_rule_disabled(disabled: bool):
-    data = api_request('GET', '/firewall/rules')
+    ok_hosts = []
 
-    rules = data.get('data', [])
+    for host in PFSENSE_HOSTS:
+        try:
+            data = api_request(host, 'GET', '/firewall/rules')
+            rules = data.get('data', [])
 
-    found = False
+            found = False
 
-    for rule in rules:
-        if rule.get('descr') == RULE_DESCR:
-            rule['disabled'] = disabled
-            found = True
-            break
+            for rule in rules:
+                if rule.get('descr') == RULE_DESCR:
+                    rule['disabled'] = disabled
+                    found = True
+                    break
 
-    if not found:
-        return False, "Règle introuvable"
+            if not found:
+                continue
 
-    # IMPORTANT: on renvoie TOUTES les règles
-    api_request('PUT', '/firewall/rules', rules)
+            api_request(host, 'PUT', '/firewall/rules', rules)
+            api_request(host, 'POST', '/firewall/apply/')
 
-    api_request('POST', '/firewall/apply/')
+            ok_hosts.append(host)
+
+        except Exception:
+            continue
+
+    if len(ok_hosts) != len(PFSENSE_HOSTS):
+        missing = [h for h in PFSENSE_HOSTS if h not in ok_hosts]
+        return False, f"Echec sur: {', '.join(missing)}"
 
     return True, "OK"
 
@@ -225,44 +251,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
 
         elif self.path == '/status':
-            rule = get_rule()
-
-            if not rule:
-                self.send_json(200, {'status': 'error'})
-
-            else:
-                status = 'active' if rule.get('disabled', False) else 'inactive'
-                self.send_json(200, {'status': status})
+            status = get_status()
+            self.send_json(200, {'status': status or 'error'})
 
     def do_POST(self):
         try:
             if self.path == '/activate':
                 ok, msg = set_rule_disabled(False)
-                return self.send_json(200, {
-                    'ok': ok,
-                    'error': None if ok else msg
-                })
+                return self.send_json(200, {'ok': ok, 'error': None if ok else msg})
 
             if self.path == '/deactivate':
                 ok, msg = set_rule_disabled(True)
-                return self.send_json(200, {
-                    'ok': ok,
-                    'error': None if ok else msg
-                })
+                return self.send_json(200, {'ok': ok, 'error': None if ok else msg})
 
-            self.send_json(404, {
-                'ok': False,
-                'error': 'Not found'
-            })
+            self.send_json(404, {'ok': False, 'error': 'Not found'})
 
         except Exception as e:
-            self.send_json(500, {
-                'ok': False,
-                'error': str(e)
-            })
+            self.send_json(500, {'ok': False, 'error': str(e)})
 
     def log_request(self, code='-', size='-'):
         return
+
     def log_message(self, format, *args):
         return
 
