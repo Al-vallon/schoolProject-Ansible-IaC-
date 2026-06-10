@@ -1,0 +1,68 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  kibana:
+    image: docker.elastic.co/kibana/kibana-oss:7.10.2
+    container_name: kibana
+    logging: *default-logging
+    environment:
+      - ELASTICSEARCH_HOSTS=http://{{ elasticsearch_host }}:{{ elasticsearch_port }}
+      - SERVER_NAME=kibana
+      - xpack.security.enabled=false
+      - xpack.reporting.enabled=false
+      - xpack.ml.enabled=false
+      - xpack.graph.enabled=false
+      - xpack.watcher.enabled=false
+    ports:
+      - "5601:5601"
+    restart: always
+
+  elastalert2:
+    image: jertel/elastalert2:2.27.0
+    container_name: elastalert2
+    logging: *default-logging
+    volumes:
+      - ./elastalert/config.yaml:/opt/elastalert/config.yaml:ro
+      - ./elastalert/rules:/opt/elastalert/rules:ro
+    environment:
+      - TZ=Europe/Paris
+      - ELASTICSEARCH_HOST={{ elasticsearch_host }}
+      - ELASTICSEARCH_PORT={{ elasticsearch_port }}
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat-oss:7.10.2
+    container_name: filebeat
+    logging: *default-logging
+    user: root
+    ports:
+      - "514:514/udp"
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/log/auth.log:/var/log/auth.log:ro
+      - /var/log/syslog:/var/log/syslog:ro
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["filebeat", "-e", "-strict.perms=false"]
+
+  killswitch-ui:
+    image: python:3.11-slim
+    container_name: killswitch-ui
+    command: python /app/app.py
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./killswitch/app.py:/app/app.py:ro
+      - ./killswitch/api_key:/app/api_key:ro
+    environment:
+      - PFSENSE_HOST={{ netbox_pfsense_api_ip | default('10.2.20.1') }}
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
