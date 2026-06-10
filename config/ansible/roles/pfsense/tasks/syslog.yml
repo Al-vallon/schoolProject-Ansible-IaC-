@@ -8,7 +8,7 @@
       Content-Type: "application/json"
     body_format: json
     body:
-      remoteserver: "10.2.20.100"
+      remoteserver: "{{ elasticsearch_host }}"
       remoteserver_port: 514
       remoteserver_enable: true
       logall: true
