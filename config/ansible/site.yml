@@ -61,7 +61,7 @@
 
 # pfSense syslog → vm001-2 Filebeat
 - name: PfSense Syslog Configuration
-  hosts: pfsense-vm001
+  hosts: pfsense-vm001:pfsense-vm1
   gather_facts: false
   tasks:
     - name: Configure pfSense remote syslog
