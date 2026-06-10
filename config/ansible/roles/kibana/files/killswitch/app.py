@@ -165,9 +165,9 @@ def api_request(host, method, path, body=None):
 
 
 def get_status():
-    """Returns 'active' if the kill switch is enabled (disabled=False) on
-    every reachable pfSense host, 'inactive' if it is disabled (or absent)
-    on every reachable host, or None if hosts disagree or none reachable."""
+    """Returns 'active' (WAN normal) if the block-all-WAN rule is disabled
+    on every reachable host, 'inactive' (WAN cut) if it is enabled on every
+    reachable host, or None if hosts disagree or none reachable."""
     states = []
 
     for host in PFSENSE_HOSTS:
@@ -180,7 +180,7 @@ def get_status():
                     disabled = rule.get('disabled', False)
                     break
 
-            states.append(not disabled)
+            states.append(disabled)
 
         except Exception:
             continue
@@ -216,7 +216,10 @@ def set_rule_disabled(disabled: bool):
             if not found:
                 continue
 
-            api_request(host, 'PUT', '/firewall/rules', rules)
+            api_request(host, 'PATCH', '/firewall/rule', {
+                'id': rule['id'],
+                'disabled': disabled,
+            })
             api_request(host, 'POST', '/firewall/apply/')
 
             ok_hosts.append(host)

@@ -176,11 +176,8 @@
 
 - name: Retrieve pfSense API key for kill switch
   ansible.builtin.raw: cat /var/db/pfsense_api_key
-  delegate_to: "{{ item }}"
-  loop:
-    - pfsense-vm1
-    - pfsense-vm001
-  register: pfsense_killswitch_api_keys
+  delegate_to: pfsense-vm001
+  register: pfsense_killswitch_api_key
   changed_when: false
   no_log: true
 
@@ -188,8 +185,7 @@
   ansible.builtin.copy:
     content: |
       {
-        "{{ pfsense_vm1_masked_lan_root }}.98.1": "{{ pfsense_killswitch_api_keys.results[0].stdout | trim }}",
-        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ pfsense_killswitch_api_keys.results[1].stdout | trim }}"
+        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ pfsense_killswitch_api_key.stdout | trim }}"
       }
     dest: /opt/kibana/killswitch/api_keys.json
     mode: '0644'

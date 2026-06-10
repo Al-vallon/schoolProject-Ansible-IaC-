@@ -48,6 +48,7 @@
         'source':           item.source,
         'destination':      item.destination,
         'destination_port': item.destination_port | default(omit),
+        'disabled':         item.disabled | default(omit),
         'state':            'present'
       }] }}
   loop: "{{ pfsense_firewall.wan_rules }}"
