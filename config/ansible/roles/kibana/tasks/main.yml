@@ -11,9 +11,7 @@
     state: directory
     mode: '0755'
 
-# ────────────────────────────────────────────
 # ElastAlert2 — répertoires et fichiers config
-# ────────────────────────────────────────────
 - name: Create ElastAlert2 directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -50,29 +48,24 @@
       type: frequency
       index: filebeat-*
       num_events: 5
-
       timeframe:
         minutes: 2
-
       filter:
         - query:
             query_string:
               query: 'message:"Failed password"'
-
       alert:
         - discord
-
       discord_webhook_url: "{{ discord_webhook_url }}"
-
       discord_username: "{{ discord_username }}"
       discord_emoji_title: ":warning:"
-
       alert_text: |
-        SSH brute force détecté !
-        Nombre de tentatives : {0}
-
+        SSH Brute Force détecté !
+        Nombre de tentatives : {0} en 2 minutes
+        Hôte ciblé : {1}
       alert_text_args:
         - num_hits
+        - host.name
 
 - name: Copy rule — pfSense WAN blocks
   ansible.builtin.copy:
@@ -88,17 +81,19 @@
       filter:
         - query:
             query_string:
-              query: 'action:"block" AND interface:"WAN"'
+              query: 'message:*block*'
       alert:
         - discord
       discord_webhook_url: "{{ discord_webhook_url }}"
-      discord_emoji_title: ":warning:"
       discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":shield:"
       alert_text: |
-        SSH brute force détecté !
-        Tentatives : {0}
+        pfSense — Block Storm WAN détecté !
+        {0} paquets bloqués en 5 minutes
+        Source : {1}
       alert_text_args:
         - num_hits
+        - log.source.address
 
 - name: Copy rule — Elasticsearch cluster RED
   ansible.builtin.copy:
@@ -119,13 +114,12 @@
       alert:
         - discord
       discord_webhook_url: "{{ discord_webhook_url }}"
-      discord_emoji_title: ":warning:"
       discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":red_circle:"
       alert_text: |
-        SSH brute force détecté !
-        Tentatives : {0}
-      alert_text_args:
-        - num_hits
+        Elasticsearch — Cluster en état RED !
+        Le cluster est dégradé, des données peuvent être perdues.
+        Intervention immédiate requise.
 
 - name: Copy rule — Elasticsearch cluster YELLOW
   ansible.builtin.copy:
@@ -146,17 +140,16 @@
       alert:
         - discord
       discord_webhook_url: "{{ discord_webhook_url }}"
-      discord_emoji_title: ":warning:"
       discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":yellow_circle:"
       alert_text: |
-        SSH brute force détecté !
-        Tentatives : {0}
-      alert_text_args:
-        - num_hits
+        🟡 Elasticsearch — Cluster en état YELLOW.
+        Certains shards secondaires ne sont pas assignés.
+        Surveillance recommandée.
 
-# ────────────────────────────────────────────
+ 
 # Filebeat — répertoire et config
-# ────────────────────────────────────────────
+ 
 - name: Create Filebeat config directory
   ansible.builtin.file:
     path: /opt/kibana/filebeat
@@ -168,7 +161,7 @@
     src: filebeat/filebeat.yml
     dest: /opt/kibana/filebeat/filebeat.yml
     mode: '0644'
-  
+
 - name: Create killswitch config directory
   ansible.builtin.file:
     path: /opt/kibana/killswitch
@@ -195,12 +188,12 @@
     mode: '0644'
   no_log: true
 
-# ────────────────────────────────────────────
+ 
 # Déploiement docker-compose
-# ────────────────────────────────────────────
-- name: Copy docker-compose.yml
-  ansible.builtin.copy:
-    src: docker-compose.yml
+ 
+- name: Deploy docker-compose from template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
     dest: /opt/kibana/docker-compose.yml
     mode: '0644'
 
@@ -221,9 +214,8 @@
     'Started' in kibana_docker_compose_output.stderr or
     'Recreated' in kibana_docker_compose_output.stderr
 
-# ────────────────────────────────────────────
-# Vault
-# ────────────────────────────────────────────
+ 
+# Vault 
 - name: Fail if Vault credentials are missing
   ansible.builtin.fail:
     msg: "vault_kibana_password is not set"
@@ -275,5 +267,3 @@
     - (kibana_vault_health.status | default(0)) == 200
     - (kibana_vault_login.status | default(0)) == 200
   no_log: true
-
-  ##test
