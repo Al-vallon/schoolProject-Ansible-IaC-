@@ -140,7 +140,6 @@
   delegate_to: localhost
   become: false
 
-
 - name: Create WireGuard site-to-site peers
   ansible.builtin.uri:
     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/peer/"
@@ -168,7 +167,6 @@
   become: false
   register: wireguard_tunnel_response
 
-
 - name: Apply WireGuard configuration
   ansible.builtin.uri:
     url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/apply/"
@@ -182,8 +180,125 @@
   delegate_to: localhost
   become: false
 
+# - name: Add interface for Wireguard
+#   pfsensible.core.pfsense_interface:
+#     descr: "S2S_WireGuard"
+#     interface: "{{ wireguard_new_tunnel.name }}"
+#     enable: true
+
 - name: Add interface for Wireguard
-  pfsensible.core.pfsense_interface:
-    descr: "S2S_WireGuard"
-    interface: "{{ wireguard_new_tunnel.name }}"
-    enable: true
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/interface/"
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      if: "{{ wireguard_new_tunnel.name }}"
+      descr: "S2S_WireGuard"
+      enable: true
+      apply: true
+    validate_certs: false
+    status_code: [200, 400]  # 400 = déjà assignée, on continue quand même
+  delegate_to: localhost
+  become: false
+
+- name: Add firewall rule to allow WireGuard tunnel traffic
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/firewall/rule/"
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      type: "pass"
+      interface: ["WireGuard"]
+      ipprotocol: "inet"
+      source: "any"
+      destination: "any"
+      descr: "Allow WireGuard tunnel traffic"
+      enabled: true
+      apply: true
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+
+- name: Add firewall rule to allow WireGuard UDP on WAN
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/firewall/rule/"
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      type: "pass"
+      interface: ["wan"]
+      ipprotocol: "inet"
+      protocol: "udp"
+      source: "any"
+      destination: "any"
+      dstport: "{{ wireguard.listen_port | string }}"
+      descr: "Allow WireGuard UDP inbound"
+      enabled: true
+      apply: true
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+
+- name: Wait for WireGuard tunnel to establish
+  ansible.builtin.pause:
+    seconds: 5
+
+- name: Add static route for WireGuard peer via shell
+  ansible.builtin.raw: "route add -net {{ item.allowed_ips | selectattr('mask', 'equalto', 32)
+  | map(attribute='address') | first }} -netmask 255.255.255.255 -interface tun_wg0"
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: false
+  failed_when: false
+
+
+- name: Verify WireGuard tunnel connectivity (ping peer tunnel IP)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/diagnostics/ping/"   # <-- trailing slash
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      host: "{{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}"
+      count: 3
+      interface: "{{ wireguard_new_tunnel.name }}"
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: wireguard_ping_response
+
+# - name: Debug ping response
+#   ansible.builtin.debug:
+#     var: wireguard_ping_response.results
+
+- name: Assert tunnel is reachable
+  ansible.builtin.assert:
+    that:
+      - item.json.data.result_code == 0
+    fail_msg: "WireGuard tunnel to {{ item.item.name }} is DOWN — {{ item.json.data.output }}"
+    success_msg: "WireGuard tunnel to {{ item.item.name }} is UP"
+  loop: "{{ wireguard_ping_response.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
