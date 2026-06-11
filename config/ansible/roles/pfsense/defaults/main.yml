@@ -157,7 +157,7 @@ pfsense_firewall:
       action: pass
       source: NET:MANAGEMENT
       destination: any
-      
+
     - descr: "KILL SWITCH block all WAN"
       interface: wan
       action: block
