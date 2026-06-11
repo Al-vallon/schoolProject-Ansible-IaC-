@@ -147,9 +147,8 @@
         Certains shards secondaires ne sont pas assignés.
         Surveillance recommandée.
 
- 
 # Filebeat — répertoire et config
- 
+
 - name: Create Filebeat config directory
   ansible.builtin.file:
     path: /opt/kibana/filebeat
@@ -177,7 +176,7 @@
 - name: Retrieve pfSense API key for kill switch
   ansible.builtin.raw: cat /var/db/pfsense_api_key
   delegate_to: pfsense-vm001
-  register: pfsense_killswitch_api_key
+  register: kibana_pfsense_killswitch_api_key
   changed_when: false
   no_log: true
 
@@ -185,15 +184,14 @@
   ansible.builtin.copy:
     content: |
       {
-        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ pfsense_killswitch_api_key.stdout | trim }}"
+        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ kibana_pfsense_killswitch_api_key.stdout | trim }}"
       }
     dest: /opt/kibana/killswitch/api_keys.json
     mode: '0644'
   no_log: true
 
- 
 # Déploiement docker-compose
- 
+
 - name: Deploy docker-compose from template
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -217,8 +215,8 @@
     'Started' in kibana_docker_compose_output.stderr or
     'Recreated' in kibana_docker_compose_output.stderr
 
- 
-# Vault 
+
+# Vault
 - name: Fail if Vault credentials are missing
   ansible.builtin.fail:
     msg: "vault_kibana_password is not set"
