@@ -1,4 +1,3 @@
-
 # # Configure WireGuard site-to-site tunnel via pfSense REST API (10.100.0.0/24)
 
 # # - name: Validate WireGuard required variables
@@ -312,9 +311,6 @@
 #     label: "{{ item.item.name }}"
 
 
-
-
-
 ---
 # Configure WireGuard site-to-site tunnel via pfSense REST API (10.100.0.0/24)
 
@@ -452,6 +448,44 @@
   ansible.builtin.pause:
     seconds: 5
 
+# Step 3b: Remove existing WireGuard gateways
+- name: Get existing routing gateways (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryRoutingGateways { id name } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_gws_response
+
+- name: Remove WireGuard gateways if any exist (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteRoutingGateway(id: {{ item.id }}, apply: true) { id } }"
+  loop: "{{ wireguard_existing_gws_response.json.data.queryRoutingGateways | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: localhost
+  become: false
+  when: item.name is search("^WG_GW_")
+
 # Step 4: Create tunnel
 - name: Create WireGuard tunnel
   ansible.builtin.uri:
@@ -580,7 +614,7 @@
     body_format: json
     body:
       type: "pass"
-      interface: ["WireGuard"]
+      interface: ["{{ wireguard_interface_id }}"]
       ipprotocol: "inet"
       source: "any"
       destination: "any"
@@ -621,29 +655,8 @@
   ansible.builtin.pause:
     seconds: 5
 
-- name: Query RoutingGatewayIpprotocolEnum values
-  ansible.builtin.uri:
-    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
-    method: POST
-    follow_redirects: all
-    headers:
-      X-API-Key: "{{ wireguard_api_key }}"
-      Content-Type: "application/json"
-    validate_certs: false
-    status_code: [200]
-    body_format: json
-    body:
-      query: "{ __type(name: \"RoutingGatewayIpprotocolEnum\") { enumValues { name } } }"
-  delegate_to: localhost
-  become: false
-  register: wireguard_gw_enum_response
-
-- name: Debug gateway enum
-  ansible.builtin.debug:
-    var: wireguard_gw_enum_response.json
-
 # Step 8: Gateway + static route for persistent routing
-# NOTE: We use GraphQL because REST /api/v2/routing/gateway requires optX name
+# NOTE: interface uses the optX id returned by createInterface
 - name: Create WireGuard gateway for peer (via GraphQL)
   ansible.builtin.uri:
     url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
