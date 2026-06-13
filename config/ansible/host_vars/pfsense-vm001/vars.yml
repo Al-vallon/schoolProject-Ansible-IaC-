@@ -56,13 +56,16 @@ pfsense_dns_resolver:
       descr: "ElasticSearch host override"
 
 # WireGuard host-specific settings
+# Remote site LAN range, reachable through the tunnel
+wireguard_remote_lan_cidr: "10.1.0.0/16"
+
 wireguard:
   listen_port: "51820"
   description: "Site-to-site WireGuard tunnel"
   private_key: "{{ wireguard_s2s_private_key }}"
   public_key: "{{ wireguard_s2s_public_key }}"
   address: "10.100.0.2"
-  mask: 32
+  mask: 30
   peers:
     - name: "pfsense-vm1"
       public_key: "{{ hostvars['pfsense-vm1']['wireguard_s2s_public_key'] }}"
@@ -73,5 +76,8 @@ wireguard:
         - address: "10.100.0.0"
           mask: 16
           descr: gateway
+        - address: "10.1.0.0"
+          mask: 16
+          descr: vm1 LAN
       endpoint: "{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }}"
       port: "{{ hostvars['pfsense-vm1']['wireguard']['listen_port'] }}"

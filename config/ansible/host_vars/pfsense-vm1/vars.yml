@@ -52,7 +52,10 @@ pfsense_dns_resolver:
 
 # WireGuard host-specific settings
 wireguard_local_tunnel_address: "10.100.0.1"
-wireguard_local_tunnel_mask: 32
+wireguard_local_tunnel_mask: 30
+
+# Remote site LAN range, reachable through the tunnel
+wireguard_remote_lan_cidr: "10.2.0.0/16"
 
 wireguard:
   description: "Site-to-site WireGuard tunnel"
@@ -60,7 +63,7 @@ wireguard:
   private_key: "{{ wireguard_s2s_private_key }}"
   public_key: "{{ wireguard_s2s_public_key }}"
   address: "10.100.0.1"
-  mask: 32
+  mask: 30
   peers:
     - name: "pfsense-vm001"
       public_key: "{{ hostvars['pfsense-vm001']['wireguard_s2s_public_key'] }}"
@@ -71,5 +74,8 @@ wireguard:
         - address: "10.100.0.0"
           mask: 16
           descr: gateway
+        - address: "10.2.0.0"
+          mask: 16
+          descr: vm001 LAN
       endpoint: "{{ hostvars['pfsense-vm001']['pfsense_wan_ip'] }}"
       port: "{{ hostvars['pfsense-vm001']['wireguard']['listen_port'] }}"

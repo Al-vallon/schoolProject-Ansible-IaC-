@@ -754,6 +754,14 @@
   changed_when: false
   failed_when: false
 
+- name: Add static route for remote LAN via WireGuard peer (shell)
+  ansible.builtin.raw: "route add -net {{ wireguard_remote_lan_cidr }} {{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}"
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: false
+  failed_when: false
+
 # Step 9: Verify connectivity
 - name: Verify WireGuard tunnel connectivity (ping peer tunnel IP)
   ansible.builtin.uri:

@@ -34,6 +34,20 @@
   loop_control:
     label: "{{ item.value.descr }}"
 
+- name: Append WireGuard tunnel interface to list
+  ansible.builtin.set_fact:
+    pfsense_all_interfaces: >-
+      {{ pfsense_all_interfaces + [{
+        'descr':          'S2S_WireGuard',
+        'interface':      'tun_wg0',
+        'ipv4_type':      'static',
+        'ipv4_address':   wireguard.address,
+        'ipv4_prefixlen': wireguard.mask,
+        'enable':         true,
+        'state':          'present'
+      }] }}
+  when: wireguard is defined
+
 - name: Apply interfaces with automatic stale cleanup
   block:
     - name: Aggregate all interfaces (purge undeclared)

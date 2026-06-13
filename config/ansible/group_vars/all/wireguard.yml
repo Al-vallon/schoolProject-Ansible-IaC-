@@ -1,5 +1,11 @@
 ---
 
+# Name of the pfSense interface assigned to the WireGuard site-to-site tunnel
+wireguard_assigned_interface: "opt6"
+
+# Allow the WAN UDP rule and the tunnel-interface rule below to be aggregated
+wireguard_pfsense_can_assign_interface: true
+
 # Firewall rules for site-to-site tunnel (Phase 1)
 # These rules allow the WireGuard tunnel traffic and site-to-site communication
 pfsense_firewall_wireguard_rules:
@@ -19,3 +25,21 @@ pfsense_firewall_wireguard_rules:
     source: "10.100.0.0/24"
     destination: "10.100.0.0/24"
     descr: "Allow WireGuard tunnel peers communication"
+
+# Allow the CRITICAL VLAN to reach the remote site's LAN through the tunnel.
+# Must be placed before "CRITICAL block private networks" which otherwise
+# blocks traffic to the remote 10.x.0.0/16 range.
+pfsense_firewall_wireguard_vlan_rules:
+  - descr: "Allow to remote LAN via WireGuard"
+    interface: critical
+    action: pass
+    source: any
+    destination: "{{ wireguard_remote_lan_cidr }}"
+    before: "CRITICAL block private networks"
+
+  - descr: "Allow to remote LAN via WireGuard (MGMT)"
+    interface: management
+    action: pass
+    source: any
+    destination: "{{ wireguard_remote_lan_cidr }}"
+    before: "MANAGEMENT block private networks"
