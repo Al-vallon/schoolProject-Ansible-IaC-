@@ -466,6 +466,10 @@
   become: false
   register: wireguard_existing_gws_response
 
+- name: Debug existing gateways
+  ansible.builtin.debug:
+    var: wireguard_existing_gws_response.json
+
 - name: Remove WireGuard gateways if any exist (via GraphQL)
   ansible.builtin.uri:
     url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
@@ -485,6 +489,43 @@
   delegate_to: localhost
   become: false
   when: item.name is search("^WG_GW_")
+
+- name: Get existing static routes (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryRoutingStaticRoutes { id descr } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_routes_response
+
+- name: Remove WireGuard static routes if any exist (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteRoutingStaticRoute(id: {{ item.id }}, apply: true) { id } }"
+  loop: "{{ wireguard_existing_routes_response.json.data.queryRoutingStaticRoutes | default([]) }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  delegate_to: localhost
+  become: false
+  when: item.descr is search("WireGuard peer")
 
 # Step 4: Create tunnel
 - name: Create WireGuard tunnel
@@ -657,53 +698,61 @@
 
 # Step 8: Gateway + static route for persistent routing
 # NOTE: interface uses the optX id returned by createInterface
-- name: Create WireGuard gateway for peer (via GraphQL)
-  ansible.builtin.uri:
-    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
-    method: POST
-    follow_redirects: all
-    headers:
-      X-API-Key: "{{ wireguard_api_key }}"
-      Content-Type: "application/json"
-    validate_certs: false
-    status_code: [200]
-    body_format: json
-    body:
-      query: "mutation { createRoutingGateway(name: \"WG_GW_{{ item.name }}\", interface: \"{{ wireguard_interface_id }}\", ipprotocol: VAL_INET, gateway: \"{{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}\", descr: \"WireGuard gateway to {{ item.name }}\", apply: true) { name gateway } }"
+# - name: Create WireGuard gateway for peer (via GraphQL)
+#   ansible.builtin.uri:
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+#     method: POST
+#     follow_redirects: all
+#     headers:
+#       X-API-Key: "{{ wireguard_api_key }}"
+#       Content-Type: "application/json"
+#     validate_certs: false
+#     status_code: [200]
+#     body_format: json
+#     body:
+#       query: "mutation { createRoutingGateway(name: \"WG_GW_{{ item.name }}\", interface: \"{{ wireguard_interface_id }}\", ipprotocol: VAL_INET, gateway: \"{{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}\", disabled: false, descr: \"WireGuard gateway to {{ item.name }}\", apply: true) { name gateway } }"
+#   loop: "{{ wireguard.peers }}"
+#   loop_control:
+#     label: "{{ item.name }}"
+#   delegate_to: localhost
+#   become: false
+#   register: wireguard_gw_response
+
+# - name: Debug gateway response
+#   ansible.builtin.debug:
+#     var: wireguard_gw_response.results | map(attribute='json') | list
+
+# - name: Create static route for WireGuard peer network (via GraphQL)
+#   ansible.builtin.uri:
+#     url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+#     method: POST
+#     follow_redirects: all
+#     headers:
+#       X-API-Key: "{{ wireguard_api_key }}"
+#       Content-Type: "application/json"
+#     validate_certs: false
+#     status_code: [200]
+#     body_format: json
+#     body:
+#       query: "mutation { createRoutingStaticRoute(network: \"{{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}/32\", gateway: \"WG_GW_{{ item.name }}\", descr: \"Route to WireGuard peer {{ item.name }}\", apply: true) { network gateway } }"
+#   loop: "{{ wireguard.peers }}"
+#   loop_control:
+#     label: "{{ item.name }}"
+#   delegate_to: localhost
+#   become: false
+#   register: wireguard_route_response
+
+# - name: Debug static route response
+#   ansible.builtin.debug:
+#     var: wireguard_route_response.results | map(attribute='json') | list
+
+- name: Add static route for WireGuard peer via shell
+  ansible.builtin.raw: "route add -net {{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }} -netmask 255.255.255.255 -interface tun_wg0"
   loop: "{{ wireguard.peers }}"
   loop_control:
     label: "{{ item.name }}"
-  delegate_to: localhost
-  become: false
-  register: wireguard_gw_response
-
-- name: Debug gateway response
-  ansible.builtin.debug:
-    var: wireguard_gw_response.results | map(attribute='json') | list
-
-- name: Create static route for WireGuard peer network (via GraphQL)
-  ansible.builtin.uri:
-    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
-    method: POST
-    follow_redirects: all
-    headers:
-      X-API-Key: "{{ wireguard_api_key }}"
-      Content-Type: "application/json"
-    validate_certs: false
-    status_code: [200]
-    body_format: json
-    body:
-      query: "mutation { createRoutingStaticRoute(network: \"{{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}/32\", gateway: \"WG_GW_{{ item.name }}\", descr: \"Route to WireGuard peer {{ item.name }}\", apply: true) { network gateway } }"
-  loop: "{{ wireguard.peers }}"
-  loop_control:
-    label: "{{ item.name }}"
-  delegate_to: localhost
-  become: false
-  register: wireguard_route_response
-
-- name: Debug static route response
-  ansible.builtin.debug:
-    var: wireguard_route_response.results | map(attribute='json') | list
+  changed_when: false
+  failed_when: false
 
 # Step 9: Verify connectivity
 - name: Verify WireGuard tunnel connectivity (ping peer tunnel IP)
