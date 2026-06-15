@@ -121,6 +121,33 @@
         Le cluster est dégradé, des données peuvent être perdues.
         Intervention immédiate requise.
 
+- name: Copy rule — WireGuard tunnel down
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/wireguard_down.yml
+    mode: '0644'
+    content: |
+      name: WireGuard Tunnel Down
+      type: frequency
+      index: pfsense-logs-*
+      num_events: 1
+      timeframe:
+        minutes: 5
+      filter:
+        - query:
+            query_string:
+              query: 'message:*wg0* AND (message:*down* OR message:*"link is down"* OR message:"interface_down")'
+      realert:
+        minutes: 15
+      alert:
+        - discord
+      discord_webhook_url: "{{ discord_webhook_url }}"
+      discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":satellite:"
+      alert_text: |
+        Tunnel WireGuard (wg0) site-à-site DOWN détecté !
+        Vérifier la connectivité S2S entre pf1 et pf001.
+      alert_text_args: []
+
 - name: Copy rule — Elasticsearch cluster YELLOW
   ansible.builtin.copy:
     dest: /opt/kibana/elastalert/rules/es_cluster_yellow.yml
@@ -254,6 +281,18 @@
     body_format: json
     body:
       value: "filebeat-7.10.2"
+    status_code: [200]
+
+# Dashboards — recréés à chaque run pour survivre à un reset de Kibana
+- name: Create/refresh Kibana dashboards and visualizations
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/saved_objects/_bulk_create?overwrite=true"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body: "{{ lookup('file', 'kibana/dashboards.json') | from_json }}"
     status_code: [200]
 
 # Vault
