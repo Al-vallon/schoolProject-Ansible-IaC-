@@ -200,10 +200,17 @@
     dest: /opt/kibana/killswitch/app.py
     mode: '0755'
 
-- name: Retrieve pfSense API key for kill switch
+- name: Retrieve pfSense API key for kill switch (vm001)
   ansible.builtin.raw: cat /var/db/pfsense_api_key
   delegate_to: pfsense-vm001
   register: kibana_pfsense_killswitch_api_key
+  changed_when: false
+  no_log: true
+
+- name: Retrieve pfSense API key for kill switch (vm1)
+  ansible.builtin.raw: cat /var/db/pfsense_api_key
+  delegate_to: pfsense-vm1
+  register: kibana_pfsense_vm1_killswitch_api_key
   changed_when: false
   no_log: true
 
@@ -211,10 +218,11 @@
   ansible.builtin.copy:
     content: |
       {
-        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ kibana_pfsense_killswitch_api_key.stdout | trim }}"
+        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ kibana_pfsense_killswitch_api_key.stdout | trim }}",
+        "{{ pfsense_vm1_masked_lan_root }}.98.1": "{{ kibana_pfsense_vm1_killswitch_api_key.stdout | trim }}"
       }
     dest: /opt/kibana/killswitch/api_keys.json
-    mode: '0644'
+    mode: '0600'
   no_log: true
 
 # Déploiement docker-compose
