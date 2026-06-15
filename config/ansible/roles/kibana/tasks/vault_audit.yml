@@ -1,0 +1,65 @@
+---
+- name: Check Vault init file
+  ansible.builtin.stat:
+    path: "{{ vault_init_file }}"
+  register: vault_audit_init_file_stat
+
+- name: Load Vault init data
+  ansible.builtin.slurp:
+    path: "{{ vault_init_file }}"
+  when: vault_audit_init_file_stat.stat.exists
+  register: vault_audit_init_file_raw
+  no_log: true
+
+- name: Parse Vault init data
+  ansible.builtin.set_fact:
+    vault_audit_init_data: "{{ vault_audit_init_file_raw.content | b64decode | from_json }}"
+  when: vault_audit_init_file_stat.stat.exists
+  no_log: true
+
+- name: Set Vault root token
+  ansible.builtin.set_fact:
+    vault_audit_root_token: "{{ vault_audit_init_data.root_token | default('') }}"
+  no_log: true
+
+- name: Fail if Vault root token is missing
+  ansible.builtin.fail:
+    msg: "No Vault init file/root token found at {{ vault_init_file }}; cannot configure audit device."
+  when: vault_audit_root_token == ''
+
+- name: Check Vault health
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/health"
+    method: GET
+    status_code: [200, 429, 472, 473, 501, 503]
+    return_content: true
+  register: vault_audit_health
+
+- name: List Vault audit devices
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/audit"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ vault_audit_root_token }}"
+    return_content: true
+  register: vault_audits
+  no_log: true
+  when: not (vault_audit_health.json.sealed | default(true))
+
+- name: Enable Vault audit log to stdout (picked up by filebeat/docker logs)
+  ansible.builtin.uri:
+    url: "{{ vault_addr_local }}/v1/sys/audit/stdout"
+    method: PUT
+    headers:
+      X-Vault-Token: "{{ vault_audit_root_token }}"
+    body_format: json
+    body:
+      type: file
+      options:
+        file_path: stdout
+    status_code: [200, 204]
+  when:
+    - not (vault_audit_health.json.sealed | default(true))
+    - vault_audits.json is defined
+    - ('stdout/') not in vault_audits.json.get('data', {})
+  no_log: true

@@ -48,7 +48,7 @@
     - role: kibana
       tags: [kibana]
     - role: elasticsearch
-      tags: [elasticsearch]
+      tags: [elasticsearch, kibana]
 
 - name: Netbox Setup
   hosts: slave_chief_hosts
@@ -61,7 +61,7 @@
 - name: Filebeat Setup on slave_chief
   hosts: slave_chief_hosts
   become: true
-  tags: [filebeat]
+  tags: [filebeat, kibana]
   tasks:
     - name: Deploy Filebeat on vm001-1
       ansible.builtin.include_role:
@@ -72,12 +72,17 @@
 - name: Filebeat Setup on master_chief (Vault logs)
   hosts: master_chief_hosts
   become: true
-  tags: [filebeat]
+  tags: [filebeat, kibana]
   tasks:
     - name: Deploy Filebeat on vm1-2
       ansible.builtin.include_role:
         name: kibana
         tasks_from: filebeat_vm1-2
+
+    - name: Configure Vault audit device for log shipping
+      ansible.builtin.include_role:
+        name: kibana
+        tasks_from: vault_audit
 
 # pfSense syslog → vm001-2 Filebeat
 - name: PfSense Syslog Configuration

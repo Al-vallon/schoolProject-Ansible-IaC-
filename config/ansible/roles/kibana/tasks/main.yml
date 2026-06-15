@@ -216,6 +216,46 @@
     'Recreated' in kibana_docker_compose_output.stderr
 
 
+# Index patterns — recréés à chaque run pour survivre à un reset de Kibana
+- name: Wait for Kibana API to be available
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/status"
+    method: GET
+    status_code: [200]
+  register: kibana_status
+  until: kibana_status.status == 200
+  retries: 30
+  delay: 5
+
+- name: Create/refresh Kibana index patterns
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/saved_objects/index-pattern/{{ item.id }}?overwrite=true"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      attributes:
+        title: "{{ item.title }}"
+        timeFieldName: "@timestamp"
+    status_code: [200]
+  loop:
+    - { id: "filebeat-7.10.2", title: "filebeat-7.10.2-*" }
+    - { id: "pfsense-logs", title: "pfsense-logs-*" }
+
+- name: Set default index pattern
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/kibana/settings/defaultIndex"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      value: "filebeat-7.10.2"
+    status_code: [200]
+
 # Vault
 - name: Fail if Vault credentials are missing
   ansible.builtin.fail:
