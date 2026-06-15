@@ -25,8 +25,8 @@ pfsense_dhcp_static_mappings:
     descr: "VM2 in Critical VLAN"
 
 pfsense_static_hosts:
-  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.99.100"  # bastion VLAN
-  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.98.100"  # critical VLAN
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"  # bastion VLAN
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"  # critical VLAN
 
 pfsense_dns_resolver:
   hosts:
@@ -58,8 +58,8 @@ wireguard_local_tunnel_mask: 30
 wireguard_remote_lan_cidr: "10.2.0.0/16"
 
 wireguard:
-  description: "Site-to-site WireGuard tunnel"
   listen_port: "51820"
+  description: "Site-to-site WireGuard tunnel"
   private_key: "{{ wireguard_s2s_private_key }}"
   public_key: "{{ wireguard_s2s_public_key }}"
   address: "10.100.0.1"

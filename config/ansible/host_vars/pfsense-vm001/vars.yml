@@ -37,7 +37,7 @@ pfsense_dns_resolver:
 
     - host: vault
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
+      ip: "{{ hostvars['pfsense-vm1']['pfsense_static_hosts']['vm2_lan_ip'] }}"
       descr: "Vault temporaraire pour pas embêter cluster 1"
 
     - host: filebeat
