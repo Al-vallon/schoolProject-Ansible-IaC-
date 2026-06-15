@@ -90,17 +90,23 @@
   when: vault_init_file_stat.stat.exists
   no_log: true
 
-- name: Debug Vault init file summary
+- name: Debug Vault init file presence
   ansible.builtin.debug:
     msg: >-
       init_file_exists={{ vault_init_file_stat.stat.exists | default(false) }},
+
+- name: Debug Vault init file summary
+  ansible.builtin.debug:
+    msg: >-
       keys_base64_count={{ (vault_init_data.get('keys_base64', []) | default([])) | length }},
       keys_count={{ (vault_init_data.get('keys', []) | default([])) | length }},
       root_token_present={{ (vault_init_data.root_token | default('')) != '' }}
+  when: vault_init_file_stat.stat.exists
+
 
 - name: Warn if Vault is uninitialized with an existing init file
   ansible.builtin.debug:
-    msg: "Vault reports uninitialized but an init file exists; re-initializing and overwriting init file."
+    msg: "Vault reports uninitialized but an init file exists."
   when:
     - vault_status.status == 501
     - vault_init_file_stat.stat.exists
