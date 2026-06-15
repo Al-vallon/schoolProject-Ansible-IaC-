@@ -6,94 +6,94 @@ The reason ? Not enough VMs available. To see the final addressing plan,
 with a lot of tradeoffs we would not see in industrial infrastructure, see
 [VLANs specifications](../specifications/Vlans.md)
 
-## Objectif
+## Objective
 
-Définir une architecture VLAN cohérente, simple et scalable pour :
-- Site On-Premise
-- Site Remote
-- Site 3 (éventuel)
+Define a consistent, simple, and scalable VLAN architecture for:
+- On-Premise Site
+- Remote Site
+- Site 3 (optional)
 
-L’architecture doit garantir :
-- Isolation des environnements
-- Sécurisation du VLAN Management
-- Évolutivité sans refonte majeure
-
----
-
-# 1. Principes de Conception
-
-- Segmentation minimale mais sécurisée
-- Isolation stricte du VLAN Management
-- Routage inter-VLAN uniquement via pfSense
-- Principe du moindre privilège
-- VPN inter-site transportant uniquement les subnets nécessaires
+The architecture must ensure:
+- Isolation of environments
+- Securing the Management VLAN
+- Scalability without major redesign
 
 ---
 
-# 2. Définition des VLAN
+# 1. Design Principles
 
-| VLAN ID | Nom        | Rôle |
+- Minimal yet secure segmentation
+- Strict isolation of the Management VLAN
+- Inter-VLAN routing only via pfSense
+- Principle of least privilege
+- Inter-site VPN carrying only the necessary subnets
+
+---
+
+# 2. VLAN Definition
+
+| VLAN ID | Name       | Role |
 |----------|------------|------|
-| 10       | Users      | Postes employés + accès aux applications internes |
+| 10       | Users      | Employee workstations + access to internal applications |
 | 98       | Security   | Security infrastructure |
 | 99       | Management | Administration infrastructure |
-| 200      | Guest      | Réseau isolé visiteurs |
+| 200      | Guest      | Isolated visitor network |
 
 ---
 
-# 3. Justification
+# 3. Rationale
 
 ## VLAN 10 - Users
 
-Contient :
-- Postes employés
-- Services applicatifs internes
+Contains:
+- Employee workstations
+- Internal application services
 
-Les flux sont restreints vers :
-- VLAN Management (interdit)
-- Autres VLAN uniquement si autorisés par firewall
+Traffic is restricted to:
+- Management VLAN (forbidden)
+- Other VLANs only if allowed by the firewall
 
 ---
 
 ## VLAN 98 - Security
 
-Contient :
+Contains:
 - Bastion
 - Vault
 
-Objectif :
-- Isoler totalement les composants critiques
-- Empêcher tout accès direct depuis VLAN Users ou Guest
+Goal:
+- Completely isolate the critical components
+- Prevent any direct access from VLAN Users or Guest
 
 ---
 
 ## VLAN 99 - Management
 
-Contient :
+Contains:
 - pfSense
 - Proxmox
 - NetBox
-- Outils d’administration
+- Administration tools
 
-Objectif :
-- Isoler totalement les composants de management
-- Empêcher tout accès direct depuis VLAN Users ou Guest
+Goal:
+- Completely isolate the management components
+- Prevent any direct access from VLAN Users or Guest
 
 ---
 
 ## VLAN 200 - Guest
 
-Réseau totalement isolé :
+Totally isolated network:
 
-- Aucun accès aux VLAN internes
-- Accès Internet uniquement
-- Filtrage strict via pfSense
+- No access to internal VLANs
+- Internet access only
+- Strict filtering via pfSense
 
-Le choix du VLAN 200 améliore la lisibilité et la séparation logique des environnements.
+Choosing VLAN 200 improves clarity and the logical separation of environments.
 
-# 4. Plan d'adressage
+# 4. Addressing Plan
 
-Le plan d’adressage est structuré selon le modèle :
+The addressing plan is structured using the model:
 
 10.<SiteID>.<VLANID>.0/24
 
@@ -115,7 +115,7 @@ Le plan d’adressage est structuré selon le modèle :
 | 99   | 10.2.99.0/24 |
 | 200  | 10.2.200.0/24 |
 
-## Site 3 - Futur
+## Site 3 - Future
 
 | VLAN | Subnet |
 |------|--------|

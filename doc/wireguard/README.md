@@ -1,51 +1,51 @@
-# Documentation WireGuard
+# WireGuard Documentation
 
-Cette documentation décrit comment WireGuard est utilisé, déployé et configuré
-dans le projet (tunnel **site-à-site** entre les deux pfSense).
+This documentation describes how WireGuard is used, deployed and configured
+in the project (**site-to-site** tunnel between the two pfSense firewalls).
 
-## Vue d'ensemble (en une minute)
+## Overview (in one minute)
 
-Le projet relie **deux sites** distants, chacun protégé par un pare-feu pfSense :
+The project links **two** remote sites, each protected by a pfSense firewall:
 
-- **Site maître** : `pfsense-vm1` — LAN `10.1.0.0/16`
-- **Site esclave** : `pfsense-vm001` — LAN `10.2.0.0/16`
+- **Master site**: `pfsense-vm1` — LAN `10.1.0.0/16`
+- **Slave site**: `pfsense-vm001` — LAN `10.2.0.0/16`
 
-Pour que les machines d'un site puissent communiquer **de façon chiffrée** avec
-les machines de l'autre site en passant par Internet, on monte un **tunnel VPN
-WireGuard de pfSense à pfSense** (« site-à-site »).
+So that the machines of one site can communicate **in an encrypted way** with
+the machines of the other site over the Internet, a **pfSense-to-pfSense
+WireGuard VPN tunnel** ("site-to-site") is set up.
 
 ```
-   Site maître (10.1.0.0/16)                Site esclave (10.2.0.0/16)
+   Master site (10.1.0.0/16)                Slave site (10.2.0.0/16)
    ┌──────────────────────┐                 ┌──────────────────────┐
-   │   pfsense-vm1         │   tunnel chiffré │   pfsense-vm001       │
+   │   pfsense-vm1         │ encrypted tunnel │   pfsense-vm001       │
    │   WAN 5.196.51.229    │◀═══════════════▶│   WAN 5.39.122.41     │
    │   tunnel 10.100.0.1   │   UDP 51820     │   tunnel 10.100.0.2   │
    └──────────────────────┘   10.100.0.0/24  └──────────────────────┘
 ```
 
-Tout est **automatisé via Ansible** : installation du paquet WireGuard,
-création du tunnel, des peers, de l'interface, des règles de pare-feu et des
-routes, puis vérification que le tunnel est bien monté.
+Everything is **automated via Ansible**: installation of the WireGuard package,
+creation of the tunnel, peers, interface, firewall rules and routes, then
+verification that the tunnel is properly up.
 
-## Sommaire
+## Contents
 
-1. [Architecture et fonctionnement](01-architecture-fonctionnement.md)
-   — ce qui se passe, en termes simples.
-2. [Déploiement avec Ansible](02-deploiement-ansible.md)
-   — rôle, playbook, ordre des opérations, commandes.
-3. [Clés, adresses de tunnel et peers](03-cles-adresses-peers.md)
-   — génération des clés, où sont définies les adresses et les peers.
-4. [Vérification et dépannage](04-verification-depannage.md)
-   — comment vérifier que ça marche et résoudre les problèmes courants.
+1. [Architecture and operation](01-architecture-operation.md)
+   — what happens, in simple terms.
+2. [Deployment with Ansible](02-ansible-deployment.md)
+   — role, playbook, order of operations, commands.
+3. [Keys, tunnel addresses and peers](03-keys-addresses-peers.md)
+   — key generation, where addresses and peers are defined.
+4. [Verification and troubleshooting](04-verification-troubleshooting.md)
+   — how to check that it works and resolve common problems.
 
-## Où se trouvent les fichiers
+## Where the files are located
 
-| Élément | Chemin |
-|---------|--------|
-| Rôle Ansible WireGuard | `config/ansible/roles/wireguard/` |
-| Tâches site-à-site | `config/ansible/roles/wireguard/tasks/site_to_site.yml` |
-| Installation du paquet | `config/ansible/roles/wireguard/tasks/install.yml` |
-| Règles de pare-feu liées | `config/ansible/group_vars/all/wireguard.yml` |
-| Variables par pare-feu | `config/ansible/host_vars/pfsense-vm1/vars.yml` et `.../pfsense-vm001/vars.yml` |
-| Clés privées/publiques (chiffrées) | `config/ansible/host_vars/<pare-feu>/secret.yml` |
-| Playbook principal | `config/ansible/site.yml` |
+| Element | Path |
+|---------|------|
+| WireGuard Ansible role | `config/ansible/roles/wireguard/` |
+| Site-to-site tasks | `config/ansible/roles/wireguard/tasks/site_to_site.yml` |
+| Package installation | `config/ansible/roles/wireguard/tasks/install.yml` |
+| Related firewall rules | `config/ansible/group_vars/all/wireguard.yml` |
+| Per-firewall variables | `config/ansible/host_vars/pfsense-vm1/vars.yml` and `.../pfsense-vm001/vars.yml` |
+| Private/public keys (encrypted) | `config/ansible/host_vars/<firewall>/secret.yml` |
+| Main playbook | `config/ansible/site.yml` |
