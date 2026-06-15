@@ -33,9 +33,12 @@ config/ansible/
 
 ## How to get started
 
+-
+
 ### Prerequisites
 
 - **Ansible** installed on your local machine :
+> [!NOTE] Ansible version > 2.20 is required
   - on macOS:
     ```sh
     brew install ansible
