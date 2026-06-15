@@ -13,7 +13,7 @@ nginx_proxy_backends:
     backend_host: "127.0.0.1"
     backend_port: "{{ vault_port }}"
 
-  # Netbox 1 - master cluster (future deployment on vm1-2)
+  # Netbox 1 - master cluster
   - name: netbox1
     domain: arpa
     backend_host: "127.0.0.1"
@@ -22,7 +22,7 @@ nginx_proxy_backends:
   # Netbox 2 - cluster 2 (vm001-1)
   - name: netbox2
     domain: arpa
-    backend_host: "{{ pfsense_vm001_masked_lan_root }}.98.100"
+    backend_host: "{{ pfsense_vm001_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
     backend_port: "{{ netbox_port }}"
 
   # Kibana (vm001-2)
