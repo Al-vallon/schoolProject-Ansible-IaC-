@@ -37,5 +37,5 @@ We need the following software :
 | VM1-2 | Site 1 - VLAN 98 | Vault, Netbox, Filebeat | All other services required on premise cause only one VM left, vault is critical |
 | VM001-1 | Site 2 - VLAN 98 | Netbox | IPAM is critical |
 | VM001-2 | Site 2 - VLAN 20 | Kibana, Elastic, Filebeat | All other Not critical services |
-| pf1     | Site 1 - Firewall | pfSense & Wireguard | - |
-| pf001   | Site 2 - Firewall | pfSense & Wireguard | - |
+| pf1     | Site 1 - Firewall | 5.196.51.229 | pfSense & Wireguard | - |
+| pf001   | Site 2 - Firewall | 5.39.122.41 | pfSense & Wireguard | - |
