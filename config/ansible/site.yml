@@ -30,7 +30,16 @@
   gather_facts: false
   roles:
     - role: pfsense_api
-      tags: [pfsense]
+      tags: [pfsense, wireguard, S2S_wireguard]
+
+# Wireguard
+- name: PfSense WireGuard Site-to-Site Configuration
+  hosts: firewalls
+  gather_facts: false
+  become: false
+  roles:
+    - role: wireguard
+      tags: [wireguard, S2S_wireguard]
 
 - name: Elastic Stack Setup
   hosts: slave_management_hosts

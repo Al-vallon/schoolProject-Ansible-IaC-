@@ -10,6 +10,7 @@
       - gnupg
       - lsb-release
       - python3-pip
+      - python3-requests # needed by pfrest module
     state: present
 
 - name: Add Docker GPG key

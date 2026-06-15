@@ -36,11 +36,29 @@
     label: "{{ item.0.descr }} from {{ item.1.key }}"
 
 
-- name: Add static WAN rules to aggregate list
+  # ansible.builtin.set_fact:
+  #   pfsense_all_fw_rules: >-
+  #     {{ pfsense_all_fw_rules + [{
+  #       'name':             item.descr,
+  #       'interface':        item.interface,
+  #       'action':           item.action,
+  #       'protocol':         item.protocol | default(omit),
+  #       'ipprotocol':       item.ipprotocol | default('inet'),
+  #       'source':           item.source,
+  #       'destination':      item.destination,
+  #       'destination_port': item.destination_port | default(omit),
+  #       'state':            'present'
+  #     }] }}
+  # loop: "{{ pfsense_firewall.wan_rules }}"
+  # loop_control:
+  #   label: "{{ item.descr }}"
+
+# Add WireGuard rules to aggregate list
+- name: Add WireGuard WAN rules to aggregate list
   ansible.builtin.set_fact:
     pfsense_all_fw_rules: >-
-      {{ pfsense_all_fw_rules + [{
-        'name':             item.descr,
+      {{ (pfsense_all_fw_rules) + [{
+        'name':             item.name,
         'interface':        item.interface,
         'action':           item.action,
         'protocol':         item.protocol | default(omit),
@@ -51,9 +69,54 @@
         'disabled':         item.disabled | default(omit),
         'state':            'present'
       }] }}
-  loop: "{{ pfsense_firewall.wan_rules }}"
+  loop: "{{ pfsense_firewall_wireguard_rules }}"
   loop_control:
-    label: "{{ item.descr }}"
+    label: "{{ item.name }}"
+  when:
+    - pfsense_firewall_wireguard_rules is defined
+    - wireguard_pfsense_can_assign_interface | default(false) | bool
+
+# - name: Add WireGuard user listen port WAN rules to aggregate list
+#   ansible.builtin.set_fact:
+#     pfsense_all_fw_rules: >-
+#       {{ (pfsense_all_fw_rules | default([])) + [{
+#         'name':             item.name,
+#         'interface':        item.interface,
+#         'action':           item.action,
+#         'protocol':         item.protocol | default(omit),
+#         'ipprotocol':       item.ipprotocol | default('inet'),
+#         'source':           item.source,
+#         'destination':      item.destination,
+#         'destination_port': item.destination_port | default(omit),
+#         'state':            'present'
+#       }] }}
+#   loop: "{{ pfsense_firewall_wireguard_user_wan_rules | default([]) }}"
+#   loop_control:
+#     label: "{{ item.name }}"
+#   when: pfsense_firewall_wireguard_user_wan_rules | default([]) | length > 0
+#   tags: [pfsense, wireguard]
+
+# - name: Add WireGuard remote access rules to aggregate list
+#   ansible.builtin.set_fact:
+#     pfsense_all_fw_rules: >-
+#       {{ (pfsense_all_fw_rules | default([])) + [{
+#         'name':             item.name,
+#         'interface':        item.interface,
+#         'action':           item.action,
+#         'protocol':         item.protocol | default(omit),
+#         'ipprotocol':       item.ipprotocol | default('inet'),
+#         'source':           item.source,
+#         'destination':      item.destination,
+#         'destination_port': item.destination_port | default(omit),
+#         'state':            'present'
+#       }] }}
+#   loop: "{{ pfsense_firewall_wireguard_remote_access_rules | default([]) }}"
+#   loop_control:
+#     label: "{{ item.name }}"
+#   when:
+#     - pfsense_firewall_wireguard_remote_access_rules is defined
+#     - wireguard_pfsense_user_access_can_assign_interface | default(false) | bool
+#   tags: [pfsense, wireguard]
 
 
 - name: Add LAN rules to aggregate list
@@ -92,6 +155,26 @@
   loop: "{{ pfsense_firewall.vlan_rules }}"
   loop_control:
     label: "{{ item.descr }}"
+
+- name: Add WireGuard VLAN rules to aggregate list
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: >-
+      {{ (pfsense_all_fw_rules | default([])) + [{
+        'name':        item.descr,
+        'interface':   item.interface,
+        'action':      item.action,
+        'protocol':    item.protocol | default(omit),
+        'ipprotocol':  item.ipprotocol | default('inet'),
+        'source':      item.source,
+        'destination': item.destination,
+        'after':       item.after | default(omit),
+        'before':      item.before | default(omit),
+        'state':       'present'
+      }] }}
+  loop: "{{ pfsense_firewall_wireguard_vlan_rules | default([]) }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  tags: [pfsense, pfsense-firewall, wireguard]
 
 
 ## Apply rules

@@ -1,0 +1,3 @@
+---
+# Re-run pfsensible firewall aggregation after WireGuard creates tun_wg0 / tun_wg1
+wireguard_refresh_pfsense_firewall: true

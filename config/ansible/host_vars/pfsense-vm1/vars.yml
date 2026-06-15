@@ -1,5 +1,5 @@
 ---
-# variables specific to the first firewall
+# variables specific to the Master firewall (Proxmox Master site)
 pfsense_wan_ip: "{{ pfsense_vm1_wan_ip }}"
 pfsense_wan_gateway: "{{ pfsense_vm1_wan_gateway }}"
 pfsense_masked_lan_root: "{{ pfsense_vm1_masked_lan_root }}"
@@ -8,7 +8,6 @@ ansible_ssh_pass: "{{ pfsense_admin_password }}"
 # Mac addresses for machines we want to assign static DHCP leases to
 vm1_mac_address: BC:24:11:7D:B9:1F
 vm2_mac_address: BC:24:11:7B:55:DE
-
 
 # PFSense Specifics
 
@@ -26,8 +25,8 @@ pfsense_dhcp_static_mappings:
     descr: "VM2 in Critical VLAN"
 
 pfsense_static_hosts:
-  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
-  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+  vm1_lan_ip: "{{ pfsense_masked_lan_root }}.99.100"  # bastion VLAN
+  vm2_lan_ip: "{{ pfsense_masked_lan_root }}.98.100"  # critical VLAN
 
 pfsense_dns_resolver:
   hosts:
@@ -50,3 +49,33 @@ pfsense_dns_resolver:
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
       descr: "Bastion host override"
+
+# WireGuard host-specific settings
+wireguard_local_tunnel_address: "10.100.0.1"
+wireguard_local_tunnel_mask: 30
+
+# Remote site LAN range, reachable through the tunnel
+wireguard_remote_lan_cidr: "10.2.0.0/16"
+
+wireguard:
+  description: "Site-to-site WireGuard tunnel"
+  listen_port: "51820"
+  private_key: "{{ wireguard_s2s_private_key }}"
+  public_key: "{{ wireguard_s2s_public_key }}"
+  address: "10.100.0.1"
+  mask: 30
+  peers:
+    - name: "pfsense-vm001"
+      public_key: "{{ hostvars['pfsense-vm001']['wireguard_s2s_public_key'] }}"
+      allowed_ips:
+        - address: 10.100.0.2
+          mask: 32
+          descr: vm001
+        - address: "10.100.0.0"
+          mask: 16
+          descr: gateway
+        - address: "10.2.0.0"
+          mask: 16
+          descr: vm001 LAN
+      endpoint: "{{ hostvars['pfsense-vm001']['pfsense_wan_ip'] }}"
+      port: "{{ hostvars['pfsense-vm001']['wireguard']['listen_port'] }}"

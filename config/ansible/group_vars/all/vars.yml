@@ -12,7 +12,7 @@ docker_packages:
 services_base_dir: /opt/services
 
 # SSH connection
-ansible_ssh_private_key_file: ~/.ssh/id_ed25519_epitech_tnsa810
+ssh_private_key_file: ~/.ssh/id_ed25519_epitech_tnsa810
 ansible_python_interpreter: /usr/bin/python3
 
 # shared addresses
@@ -31,6 +31,15 @@ pfsense_vm001_masked_lan_root: 10.2
 
 # Vault defaults
 vault_version: "1.15.4"
+
+# WireGuard Remote Access Users Configuration
+# Users can access the infrastructure via two separate WireGuard tunnels:
+# - master tunnel (port 51821) for access to Master site (10.1.x.x)
+# - slave tunnel (port 51822) for access to Slave site (10.2.x.x)
+# wireguard_users:
+#   - name: user1
+#     ip_master: 10.101.0.10   # IP on master tunnel (10.101.0.0/24)
+#     ip_slave: 10.102.0.10    # IP on slave tunnel (10.102.0.0/24)
 vault_port: 8200
 vault_host: "vault.arpa"
 vault_data_dir: "{{ services_base_dir }}/vault/data"
