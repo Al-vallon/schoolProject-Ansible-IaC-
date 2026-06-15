@@ -30,20 +30,35 @@ pfsense_static_hosts:
 
 pfsense_dns_resolver:
   hosts:
-    - host: netbox
+    - host: netbox1
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "Netbox host override"
+      descr: "Netbox (master cluster) via reverse proxy"
+
+    - host: netbox2
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      descr: "Netbox (cluster 2) via reverse proxy"
 
     - host: vault
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "Vault host override"
+      descr: "Vault via reverse proxy"
+
+    - host: kibana
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      descr: "Kibana via reverse proxy"
+
+    - host: elastic
+      domain: arpa
+      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
+      descr: "Elasticsearch via reverse proxy"
 
     - host: filebeat
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "Filebeat host override"
+      descr: "Filebeat via reverse proxy"
 
     - host: bastion
       domain: arpa
