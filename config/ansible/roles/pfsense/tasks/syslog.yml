@@ -9,7 +9,10 @@
       Content-Type: "application/json"
     body_format: json
     body:
-      query: "mutation { updateStatusLogsSettings(enableremotelogging: true, remoteserver: \"{{ elasticsearch_host }}\", logall: true, apply: true) { enableremotelogging remoteserver logall } }"
+      query: >-
+        mutation { updateStatusLogsSettings(enableremotelogging: true,
+        remoteserver: "{{ elasticsearch_host }}", logall: true, apply: true)
+        { enableremotelogging remoteserver logall } }
     validate_certs: false
     status_code: [200]
   register: pfsense_syslog_result
