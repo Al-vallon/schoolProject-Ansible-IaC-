@@ -68,6 +68,17 @@
         name: kibana
         tasks_from: filebeat_vm001-1
 
+# Filebeat on vm1-2 → ships Vault logs to Elasticsearch on vm001-2
+- name: Filebeat Setup on master_chief (Vault logs)
+  hosts: master_chief_hosts
+  become: true
+  tags: [filebeat]
+  tasks:
+    - name: Deploy Filebeat on vm1-2
+      ansible.builtin.include_role:
+        name: kibana
+        tasks_from: filebeat_vm1-2
+
 # pfSense syslog → vm001-2 Filebeat
 - name: PfSense Syslog Configuration
   hosts: pfsense-vm001:pfsense-vm1
