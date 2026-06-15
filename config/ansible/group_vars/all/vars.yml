@@ -47,7 +47,7 @@ vault_config_dir: "{{ services_base_dir }}/vault/config"
 vault_logs_dir: "{{ services_base_dir }}/vault/logs"
 
 # Vault integration
-vault_addr: "http://{{ vault_host }}:{{ vault_port }}"
+vault_addr: "http://{{ vault_host }}"
 vault_addr_local: "http://127.0.0.1:{{ vault_port }}"
 vault_kv_mount: "secret"
 vault_init_file: "{{ services_base_dir }}/vault/init.json"

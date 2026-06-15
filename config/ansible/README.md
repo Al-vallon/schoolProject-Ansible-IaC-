@@ -38,7 +38,7 @@ config/ansible/
 ### Prerequisites
 
 - **Ansible** installed on your local machine :
-> [!NOTE] Ansible version > 2.20 is required
+  > [!NOTE] Ansible version > 2.20 is required
   - on macOS:
     ```sh
     brew install ansible
@@ -47,7 +47,8 @@ config/ansible/
     ```sh
     sudo apt update && sudo apt install ansible
     ```
-  > NOTE: verify with
+  > [!TIP]
+  > verify with
   > ```sh
   > ansible --version
   > ansible-playbook --version
@@ -73,7 +74,7 @@ cd config/ansible
 ./run.sh
 ```
 
-> [!NOTE] 
+> [!NOTE]
 > Limit the host that will be configured with `--limit`
 >
 > - Example:
@@ -96,9 +97,23 @@ cd config/ansible
 2. Add a `tasks/main.yml` with a `docker-compose.yml.j2` template
 3. Add the role to `site.yml`
 
-> NOTE :
+> [!NOTE]
 > So all the credentials that are NOT useful at runtime should NOT be in HashiCorp Vault. Ansible should NOT need the vault to configure apps, secrets should be in Ansible vault. Though, secrets that are useful at runtime should be in the HashiCorp vault.
 >
 > When Adding an application that other services/users will need secret for,
 > The best move is to have this new service add its secrets to HashiCorp
 > Vault automatically, and have other services access HashiCorp Vault to get those.
+
+### Testing
+
+To test a hosted website inside the trusted network (example : 
+http://vault.arpa), you can issue the following command:
+```bash
+ssh -ND 9999 <host>
+```
+`<host>` can be replaced by any host with network access to the websites.
+For example `vm1-2` can access most hosted websites. 
+
+Once issued, leave the terminal opened and add in your browser a SOCKS config
+(with host `localhost` and port `9999`). Then you can type the local dns in
+your browser. Try kibana.arpa
