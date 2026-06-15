@@ -53,6 +53,22 @@
   # loop_control:
   #   label: "{{ item.descr }}"
 
+- name: Add kill switch WAN rule to aggregate list
+  ansible.builtin.set_fact:
+    pfsense_all_fw_rules: >-
+      {{ pfsense_all_fw_rules + [{
+        'name':        item.descr,
+        'interface':   item.interface,
+        'action':      item.action,
+        'source':      item.source,
+        'destination': item.destination,
+        'disabled':    item.disabled | default(omit),
+        'state':       'present'
+      }] }}
+  loop: "{{ pfsense_firewall.wan_rules | selectattr('descr', 'equalto', 'KILL SWITCH block all WAN') | list }}"
+  loop_control:
+    label: "{{ item.descr }}"
+
 # Add WireGuard rules to aggregate list
 - name: Add WireGuard WAN rules to aggregate list
   ansible.builtin.set_fact:
