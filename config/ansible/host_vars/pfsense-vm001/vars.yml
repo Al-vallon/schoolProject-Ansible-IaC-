@@ -33,12 +33,12 @@ reverse_proxy_ip: "{{ hostvars['pfsense-vm1']['pfsense_static_hosts']['vm2_lan_i
 
 pfsense_dns_resolver:
   hosts:
-    - host: netbox1
+    - host: netbox.1
       domain: arpa
       ip: "{{ reverse_proxy_ip }}"
       descr: "Netbox (master cluster) via reverse proxy"
 
-    - host: netbox2
+    - host: netbox.2
       domain: arpa
       ip: "{{ reverse_proxy_ip }}"
       descr: "Netbox (cluster 2) via reverse proxy"

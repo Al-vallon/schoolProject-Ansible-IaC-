@@ -7,37 +7,31 @@ nginx_proxy_port: 80
 # Backend service definitions
 # These backends are proxied through nginx based on hostname
 nginx_proxy_backends:
-  # Vault - local on vm1-2
   - name: vault
     domain: arpa
     backend_host: "127.0.0.1"
     backend_port: "{{ vault_port }}"
 
-  # Netbox 1 - master cluster
-  - name: netbox1
+  - name: netbox.1
     domain: arpa
     backend_host: "127.0.0.1"
     backend_port: "{{ netbox_port }}"
 
-  # Netbox 2 - cluster 2 (vm001-1)
-  - name: netbox2
+  - name: netbox.2
     domain: arpa
     backend_host: "{{ pfsense_vm001_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
     backend_port: "{{ netbox_port }}"
 
-  # Kibana (vm001-2)
   - name: kibana
     domain: arpa
     backend_host: "{{ pfsense_vm001_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
     backend_port: 5601
 
-  # Elasticsearch (vm001-2)
   - name: elastic
     domain: arpa
     backend_host: "{{ pfsense_vm001_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
     backend_port: 9200
 
-  # Filebeat/Logstash endpoint (vm001-2)
   - name: filebeat
     domain: arpa
     backend_host: "{{ pfsense_vm001_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"

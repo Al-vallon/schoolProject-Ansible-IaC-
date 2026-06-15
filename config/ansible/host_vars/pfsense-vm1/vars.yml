@@ -30,12 +30,12 @@ pfsense_static_hosts:
 
 pfsense_dns_resolver:
   hosts:
-    - host: netbox1
+    - host: netbox.1
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
       descr: "Netbox (master cluster) via reverse proxy"
 
-    - host: netbox2
+    - host: netbox.2
       domain: arpa
       ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
       descr: "Netbox (cluster 2) via reverse proxy"
