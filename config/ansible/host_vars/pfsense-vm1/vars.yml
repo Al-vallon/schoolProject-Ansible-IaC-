@@ -58,8 +58,8 @@ wireguard_local_tunnel_mask: 30
 wireguard_remote_lan_cidr: "10.2.0.0/16"
 
 wireguard:
-  description: "Site-to-site WireGuard tunnel"
   listen_port: "51820"
+  description: "Site-to-site WireGuard tunnel"
   private_key: "{{ wireguard_s2s_private_key }}"
   public_key: "{{ wireguard_s2s_public_key }}"
   address: "10.100.0.1"

@@ -24,7 +24,7 @@
       tags: [docker, vault, netbox, kibana, elasticsearch]
 
 - name: Vault Setup
-  hosts: slave_chief_hosts
+  hosts: master_chief_hosts
   become: true
 
   roles:

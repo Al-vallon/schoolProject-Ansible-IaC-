@@ -70,4 +70,46 @@ netbox_redis_version: "7"
 # pfSense sync plugin config
 pfsense_sync_interval: 300
 
-# WireGuard config is now in group_vars/all/
+pfsense_vlans:
+  critical:
+    vlan_id: 98
+    descr: CRITICAL
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.1"
+    subnet: 24
+    hosts:
+      - "{{ pfsense_static_hosts.vm1_lan_ip }}"
+
+  bastion:
+    vlan_id: 99
+    descr: BASTION
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.1"
+    subnet: 24
+    hosts:
+      - "{{ pfsense_static_hosts.vm2_lan_ip }}"
+
+  management:
+    vlan_id: 20
+    descr: MANAGEMENT
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.1"
+    subnet: 24
+    hosts:
+      - "{{ pfsense_static_hosts.vm2_lan_ip }}"
+
+  user:
+    vlan_id: 10
+    descr: USER
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.1"
+    subnet: 24
+    hosts: []
+
+  guest:
+    vlan_id: 200
+    descr: GUEST
+    parent: "{{ pfsense_interfaces.lan.device }}"
+    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.1"
+    subnet: 24
+    hosts: []
