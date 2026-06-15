@@ -1,0 +1,438 @@
+---
+# Configure WireGuard site-to-site tunnel via pfSense REST API (10.100.0.0/24)
+
+- name: Read pfSense API key from host
+  ansible.builtin.raw: cat /var/db/pfsense_api_key
+  register: wireguard_pfsense_api_key_raw
+  changed_when: false
+
+- name: Set wireguard API key fact
+  ansible.builtin.set_fact:
+    wireguard_api_key: "{{ wireguard_pfsense_api_key_raw.stdout | trim }}"
+
+# NOTE: REST GET /tunnels returns empty when interface is assigned — use GraphQL instead
+- name: Get existing WireGuard tunnels (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryVpnWireguardTunnels { id descr } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_tunnels_response
+
+- name: Get existing WireGuard peers (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryVpnWireguardPeers { id descr } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_peers_response
+
+- name: Get existing interfaces (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryInterfaces { id if descr } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_interfaces_response
+
+- name: Parse existing resources
+  ansible.builtin.set_fact:
+    wireguard_existing_tunnels: "{{ wireguard_existing_tunnels_response.json.data.queryVpnWireguardTunnels | default([]) }}"
+    wireguard_existing_peers: "{{ wireguard_existing_peers_response.json.data.queryVpnWireguardPeers | default([]) }}"
+    wireguard_existing_interfaces: "{{ wireguard_existing_interfaces_response.json.data.queryInterfaces | default([]) }}"
+
+# Step 1: Remove peers
+- name: Remove peers if any exist (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteVpnWireguardPeer(id: {{ item.id }}, apply: true) { id } }"
+  loop: "{{ wireguard_existing_peers }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  delegate_to: localhost
+  become: false
+  when: wireguard_existing_peers | length > 0
+
+# Step 2: Remove interface (must be before tunnel deletion)
+- name: Remove S2S_WireGuard interface if exists (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteInterface(id: \"{{ item.id }}\", apply: true) { id } }"
+  loop: "{{ wireguard_existing_interfaces }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  delegate_to: localhost
+  become: false
+  when: item.if == "tun_wg0"
+
+# Step 3: Remove tunnels
+- name: Remove tunnels if any exist (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteVpnWireguardTunnel(id: {{ item.id }}, apply: true) { id name descr } }"
+  loop: "{{ wireguard_existing_tunnels }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  delegate_to: localhost
+  become: false
+  when: wireguard_existing_tunnels | length > 0
+
+- name: Wait for cleanup to complete
+  ansible.builtin.pause:
+    seconds: 5
+
+# Step 3b: Remove existing WireGuard gateways
+- name: Get existing routing gateways (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryRoutingGateways { id name } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_gws_response
+
+- name: Debug existing gateways
+  ansible.builtin.debug:
+    var: wireguard_existing_gws_response.json
+
+- name: Remove WireGuard gateways if any exist (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteRoutingGateway(id: {{ item.id }}, apply: true) { id } }"
+  loop: "{{ wireguard_existing_gws_response.json.data.queryRoutingGateways | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: localhost
+  become: false
+  when: item.name is search("^WG_GW_")
+
+- name: Get existing static routes (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "{ queryRoutingStaticRoutes { id descr } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_existing_routes_response
+
+- name: Remove WireGuard static routes if any exist (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { deleteRoutingStaticRoute(id: {{ item.id }}, apply: true) { id } }"
+  loop: "{{ wireguard_existing_routes_response.json.data.queryRoutingStaticRoutes | default([]) }}"
+  loop_control:
+    label: "{{ item.descr }}"
+  delegate_to: localhost
+  become: false
+  when: item.descr is search("WireGuard peer")
+
+# Step 4: Create tunnel
+- name: Create WireGuard tunnel
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/tunnel/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      enabled: true
+      descr: "{{ wireguard.description }}"
+      listenport: "{{ wireguard.listen_port | string }}"
+      privatekey: "{{ wireguard.private_key }}"
+      addresses:
+        - address: "{{ wireguard.address }}"
+          mask: "{{ wireguard.mask | int }}"
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+  register: wireguard_tunnel_response
+
+- name: Parse tunnel creation response
+  ansible.builtin.set_fact:
+    wireguard_new_tunnel: "{{ wireguard_tunnel_response.json.data }}"
+
+# NOTE: We use GraphQL because NGINX forbids PATCH route
+- name: Enable WireGuard
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { updateVpnWireguardSettings(enable: true, keep_conf: true, apply: true) { enable } }"
+  delegate_to: localhost
+  become: false
+
+# Step 5: Create peers
+- name: Create WireGuard site-to-site peers
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/peer/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      enabled: true
+      tun: "{{ wireguard_new_tunnel.name }}"
+      endpoint: "{{ item.endpoint }}"
+      port: "{{ item.port | string }}"
+      descr: "{{ item.name }}"
+      persistentkeepalive: 25
+      publickey: "{{ item.public_key }}"
+      allowedips: "{{ item.allowed_ips }}"
+    validate_certs: false
+    status_code: [200]
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: localhost
+  become: false
+
+- name: Apply WireGuard configuration
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/vpn/wireguard/apply/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+
+- name: Wait for WireGuard interface to be available
+  ansible.builtin.pause:
+    seconds: 10
+
+# Step 6: Assign interface
+# NOTE: We use GraphQL because REST /api/v2/interface does not expose tunnel interfaces
+- name: Add interface for WireGuard (via GraphQL)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    validate_certs: false
+    status_code: [200]
+    body_format: json
+    body:
+      query: "mutation { createInterface(if: \"{{ wireguard_new_tunnel.name }}\",
+       descr: \"S2S_WireGuard\", enable: true, typev4: VAL_STATIC, ipaddr: \"{{ wireguard.address }}\",
+       subnet: {{ wireguard.mask | int }}, apply: true) { id if descr } }"
+  delegate_to: localhost
+  become: false
+  register: wireguard_interface_response
+
+- name: Parse WireGuard interface id
+  ansible.builtin.set_fact:
+    wireguard_interface_id: "{{ wireguard_interface_response.json.data.createInterface.id }}"
+
+- name: Debug interface id
+  ansible.builtin.debug:
+    var: wireguard_interface_id
+
+# Step 7: Firewall rules
+- name: Add firewall rule to allow WireGuard tunnel traffic
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/firewall/rule/"
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      type: "pass"
+      interface: ["{{ wireguard_interface_id }}"]
+      ipprotocol: "inet"
+      source: "any"
+      destination: "any"
+      descr: "Allow WireGuard tunnel traffic"
+      enabled: true
+      apply: true
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+
+- name: Add firewall rule to allow WireGuard UDP on WAN
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/firewall/rule/"
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      type: "pass"
+      interface: ["wan"]
+      ipprotocol: "inet"
+      protocol: "udp"
+      source: "any"
+      destination: "any"
+      dstport: "{{ wireguard.listen_port | string }}"
+      descr: "Allow WireGuard UDP inbound"
+      enabled: true
+      apply: true
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+
+- name: Wait for WireGuard tunnel to establish
+  ansible.builtin.pause:
+    seconds: 5
+
+# Step 8: Gateway + static route for persistent routing
+- name: Add static route for WireGuard peer via shell
+  ansible.builtin.raw: "route add -net {{ item.allowed_ips | selectattr('mask', 'equalto', 32)
+   | map(attribute='address') | first }} -netmask 255.255.255.255 -interface tun_wg0"
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: false
+  failed_when: false
+
+- name: Add static route for remote LAN via WireGuard peer (shell)
+  ansible.builtin.raw: "route add -net {{ wireguard_remote_lan_cidr }} {{ item.allowed_ips |
+   selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}"
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: false
+  failed_when: false
+
+# Step 9: Verify connectivity
+- name: Verify WireGuard tunnel connectivity (ping peer tunnel IP)
+  ansible.builtin.uri:
+    url: "https://{{ pfsense_wan_ip }}/api/v2/diagnostics/ping/"
+    method: POST
+    follow_redirects: none
+    headers:
+      X-API-Key: "{{ wireguard_api_key }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      host: "{{ item.allowed_ips | selectattr('mask', 'equalto', 32) | map(attribute='address') | first }}"
+      count: 3
+      interface: "{{ wireguard_new_tunnel.name }}"
+    validate_certs: false
+    status_code: [200]
+  delegate_to: localhost
+  become: false
+  loop: "{{ wireguard.peers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: wireguard_ping_response
+
+- name: Assert tunnel is reachable
+  ansible.builtin.assert:
+    that:
+      - item.json.data.result_code == 0
+    fail_msg: "WireGuard tunnel to {{ item.item.name }} is DOWN — {{ item.json.data.output }}"
+    success_msg: "WireGuard tunnel to {{ item.item.name }} is UP"
+  loop: "{{ wireguard_ping_response.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"

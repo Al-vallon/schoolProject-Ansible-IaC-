@@ -23,57 +23,7 @@ pfsense_interfaces:
     ip: 192.168.0.1
     subnet: 24
 
-# Each VLAN is created on the LAN parent, then assigned a pfSense
-# interface with a gateway IP of <subnet>.1/24.
-pfsense_vlans:
-  critical:
-    vlan_id: 98
-    descr: CRITICAL
-    parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.1"
-    subnet: 24
-    hosts:
-      - "{{ pfsense_static_hosts.vm1_lan_ip }}"
-
-  bastion:
-    vlan_id: 99
-    descr: BASTION
-    parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.1"
-    subnet: 24
-    hosts:
-      - "{{ pfsense_static_hosts.vm2_lan_ip }}"
-
-  management:
-    vlan_id: 20
-    descr: MANAGEMENT
-    parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.1"
-    subnet: 24
-    hosts:
-      - "{{ pfsense_static_hosts.vm2_lan_ip }}"
-
-  user:
-    vlan_id: 10
-    descr: USER
-    parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.user.vlan_id }}.1"
-    subnet: 24
-    hosts: []
-
-  guest:
-    vlan_id: 200
-    descr: GUEST
-    parent: "{{ pfsense_interfaces.lan.device }}"
-    ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.guest.vlan_id }}.1"
-    subnet: 24
-    hosts: []
-
 pfsense_dhcp:
-  lan:
-    interface: lan
-    range_from: 192.168.0.100
-    range_to: 192.168.0.200
   bastion:
     interface: bastion
     range_from: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.bastion.vlan_id }}.100"
@@ -298,3 +248,19 @@ pfsense_firewall:
       source: any
       destination: any
       before: bottom
+
+# WireGuard firewall rules (importées dans firewall.yml)
+pfsense_firewall_wireguard_rules:
+  - name: "Allow WireGuard UDP"
+    interface: "wan"
+    action: "pass"
+    protocol: "udp"
+    destination_port: "51820"
+    source: "any"
+    destination: "{{ pfsense_wan_ip }}"
+    descr: "Allow WireGuard VPN traffic"
+
+# pfsense_firewall_wireguard_remote_access_rules: []
+
+# WAN UDP for WireGuard road-warrior listen ports (per-host; no dependency on tun_wg1)
+# pfsense_firewall_wireguard_user_wan_rules: []

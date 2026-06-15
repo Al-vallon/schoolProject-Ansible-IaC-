@@ -33,9 +33,12 @@ config/ansible/
 
 ## How to get started
 
+-
+
 ### Prerequisites
 
 - **Ansible** installed on your local machine :
+> [!NOTE] Ansible version > 2.20 is required
   - on macOS:
     ```sh
     brew install ansible
@@ -56,6 +59,11 @@ config/ansible/
   ansible-galaxy collection install -r requirements.yml
   ```
 
+### SSH key
+
+By default the project uses local ssh files via the shared `ssh_private_key_file` variable.
+You can override the key used by the launcher with the `ANSIBLE_SSH_KEY` environment variable.
+
 
 
 ### Run
@@ -65,7 +73,8 @@ cd config/ansible
 ./run.sh
 ```
 
-> NOTE: Limit the host that will be configured with `--limit`
+> [!NOTE] 
+> Limit the host that will be configured with `--limit`
 >
 > - Example:
 >   to configure only hosts on the Proxmox vm1 :
@@ -75,6 +84,11 @@ cd config/ansible
 >     ./run.sh --limit vm1-1,vm1-2
 >   ```
 >   Other hosts (vm001-1, etc.) will be ignored
+
+> [!TIP]
+> You can also disable the default ssh-agent behavior
+> using the option `--ssh-agent`
+
 
 ### Adding a new service
 

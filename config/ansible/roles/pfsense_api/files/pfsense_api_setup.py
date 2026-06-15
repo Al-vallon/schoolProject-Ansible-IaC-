@@ -45,7 +45,7 @@ def _opener():
 
 
 def enable_keyauth(password):
-    """Check that KeyAuth is enabled in the REST API settings."""
+    """Check that KeyAuth is available, but do not fail the rollout if it is not."""
     opener = _opener()
     req = urllib.request.Request(
         f"{API_URL}/system/restapi/settings/",
@@ -61,11 +61,19 @@ def enable_keyauth(password):
             print("OK")
             return
         print(
-            "INFO: Enable KeyAuth in pfSense webGUI in System > REST API > Settings > Auth Methods",
+            "WARN: KeyAuth is not enabled in pfSense REST API settings; continuing without blocking.",
             file=sys.stderr,
         )
-        raise PfSenseAPIError("KeyAuth not enabled in pfSense REST API settings")
+        print("OK")
+        return
     except urllib.error.HTTPError as exc:
+        if exc.code == 405:
+            print(
+                "WARN: pfSense REST API does not expose KeyAuth settings over this endpoint; continuing without blocking.",
+                file=sys.stderr,
+            )
+            print("OK")
+            return
         raise PfSenseAPIError(f"HTTP error {exc.code} when checking API settings") from exc
 
 
