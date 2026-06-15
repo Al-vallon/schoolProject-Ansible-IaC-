@@ -1,22 +1,21 @@
 ---
-- name: Configure pfSense remote syslog
+- name: Configure pfSense remote syslog (via GraphQL)
   ansible.builtin.uri:
-    url: "https://{{ ansible_host }}/api/v2/system/log/settings"
-    method: PUT
+    url: "https://{{ ansible_host }}/api/v2/graphql/"
+    method: POST
+    follow_redirects: all
     headers:
       X-API-Key: "{{ pfsense_api_key }}"
       Content-Type: "application/json"
     body_format: json
     body:
-      remoteserver: "{{ elasticsearch_host }}"
-      remoteserver_port: 514
-      remoteserver_enable: true
-      logall: true
+      query: "mutation { updateStatusLogsSettings(enableremotelogging: true, remoteserver: \"{{ elasticsearch_host }}\", logall: true, apply: true) { enableremotelogging remoteserver logall } }"
     validate_certs: false
-    status_code: [200, 204]
+    status_code: [200]
   register: pfsense_syslog_result
   failed_when:
-    - pfsense_syslog_result.status not in [200, 204]
+    - pfsense_syslog_result.status not in [200]
+    - pfsense_syslog_result.json.errors is defined
   no_log: true
 
 - name: Debug syslog config result
