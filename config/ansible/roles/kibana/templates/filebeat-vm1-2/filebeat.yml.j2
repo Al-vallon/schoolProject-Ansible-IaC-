@@ -1,0 +1,36 @@
+filebeat.inputs:
+
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/auth.log
+      - /var/log/syslog
+    ignore_missing: true
+    fields:
+      service: system
+      host: "{{ inventory_hostname }}"
+    fields_under_root: false
+
+  - type: container
+    enabled: true
+    paths:
+      - /var/lib/docker/containers/*/*.log
+    stream: all
+    fields:
+      host: "{{ inventory_hostname }}"
+    fields_under_root: false
+    processors:
+      - add_docker_metadata:
+          host: "unix:///var/run/docker.sock"
+          match_source: true
+
+output.elasticsearch:
+  hosts: ["{{ elasticsearch_host }}:{{ elasticsearch_port }}"]
+  index: "filebeat-7.10.2-%{+yyyy.MM.dd}"
+
+setup.ilm.enabled: false
+setup.template.name: "filebeat-7.10.2"
+setup.template.pattern: "filebeat-7.10.2-*"
+
+logging.level: info
+logging.to_files: false

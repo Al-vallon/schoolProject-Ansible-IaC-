@@ -11,13 +11,236 @@
     state: directory
     mode: '0755'
 
-- name: Copy docker-compose.yml
+# ElastAlert2 — répertoires et fichiers config
+- name: Create ElastAlert2 directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - /opt/kibana/elastalert
+    - /opt/kibana/elastalert/rules
+
+- name: Copy ElastAlert2 config
   ansible.builtin.copy:
-    src: docker-compose.yml
+    dest: /opt/kibana/elastalert/config.yaml
+    mode: '0644'
+    content: |
+      es_host: 172.17.0.1
+      es_port: 9200
+      use_ssl: false
+      verify_certs: false
+      rules_folder: /opt/elastalert/rules
+      run_every:
+        minutes: 1
+      buffer_time:
+        minutes: 15
+      writeback_index: elastalert
+      alert_time_limit:
+        days: 2
+
+- name: Copy rule — SSH brute force
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/ssh_brute_force.yml
+    mode: '0644'
+    content: |
+      name: SSH Brute Force Detection
+      type: frequency
+      index: filebeat-*
+      num_events: 5
+      timeframe:
+        minutes: 2
+      filter:
+        - query:
+            query_string:
+              query: 'message:"Failed password"'
+      alert:
+        - discord
+      discord_webhook_url: "{{ discord_webhook_url }}"
+      discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":warning:"
+      alert_text: |
+        SSH Brute Force détecté !
+        Nombre de tentatives : {0} en 2 minutes
+        Hôte ciblé : {1}
+      alert_text_args:
+        - num_hits
+        - host.name
+
+- name: Copy rule — pfSense WAN blocks
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/pfsense_blocks.yml
+    mode: '0644'
+    content: |
+      name: pfSense Block Storm WAN
+      type: frequency
+      index: pfsense-logs-*
+      num_events: 20
+      timeframe:
+        minutes: 5
+      filter:
+        - query:
+            query_string:
+              query: 'message:*block*'
+      alert:
+        - discord
+      discord_webhook_url: "{{ discord_webhook_url }}"
+      discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":shield:"
+      alert_text: |
+        pfSense — Block Storm WAN détecté !
+        {0} paquets bloqués en 5 minutes
+        Source : {1}
+      alert_text_args:
+        - num_hits
+        - log.source.address
+
+- name: Copy rule — Elasticsearch cluster RED
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/es_cluster_red.yml
+    mode: '0644'
+    content: |
+      name: Elasticsearch Cluster RED
+      type: any
+      index: .monitoring-es-*
+      filter:
+        - query:
+            query_string:
+              query: 'cluster_state.status:"red"'
+      timeframe:
+        minutes: 2
+      realert:
+        minutes: 10
+      alert:
+        - discord
+      discord_webhook_url: "{{ discord_webhook_url }}"
+      discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":red_circle:"
+      alert_text: |
+        Elasticsearch — Cluster en état RED !
+        Le cluster est dégradé, des données peuvent être perdues.
+        Intervention immédiate requise.
+
+- name: Copy rule — WireGuard tunnel down
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/wireguard_down.yml
+    mode: '0644'
+    content: |
+      name: WireGuard Tunnel Down
+      type: frequency
+      index: pfsense-logs-*
+      num_events: 1
+      timeframe:
+        minutes: 5
+      filter:
+        - query:
+            query_string:
+              query: 'message:*wg0* AND (message:*down* OR message:*"link is down"* OR message:"interface_down")'
+      realert:
+        minutes: 15
+      alert:
+        - discord
+      discord_webhook_url: "{{ discord_webhook_url }}"
+      discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":satellite:"
+      alert_text: |
+        Tunnel WireGuard (wg0) site-à-site DOWN détecté !
+        Vérifier la connectivité S2S entre pf1 et pf001.
+      alert_text_args: []
+
+- name: Copy rule — Elasticsearch cluster YELLOW
+  ansible.builtin.copy:
+    dest: /opt/kibana/elastalert/rules/es_cluster_yellow.yml
+    mode: '0644'
+    content: |
+      name: Elasticsearch Cluster YELLOW
+      type: any
+      index: .monitoring-es-*
+      filter:
+        - query:
+            query_string:
+              query: 'cluster_state.status:"yellow"'
+      timeframe:
+        minutes: 5
+      realert:
+        minutes: 30
+      alert:
+        - discord
+      discord_webhook_url: "{{ discord_webhook_url }}"
+      discord_username: "{{ discord_username }}"
+      discord_emoji_title: ":yellow_circle:"
+      alert_text: |
+        🟡 Elasticsearch — Cluster en état YELLOW.
+        Certains shards secondaires ne sont pas assignés.
+        Surveillance recommandée.
+
+# Filebeat — répertoire et config
+
+- name: Create Filebeat config directory
+  ansible.builtin.file:
+    path: /opt/kibana/filebeat
+    state: directory
+    mode: '0755'
+
+- name: Copy Filebeat config
+  ansible.builtin.copy:
+    src: filebeat/filebeat.yml
+    dest: /opt/kibana/filebeat/filebeat.yml
+    mode: '0644'
+
+- name: Create killswitch config directory
+  ansible.builtin.file:
+    path: /opt/kibana/killswitch
+    state: directory
+    mode: '0755'
+
+- name: Copy killswitch app
+  ansible.builtin.copy:
+    src: killswitch/app.py
+    dest: /opt/kibana/killswitch/app.py
+    mode: '0755'
+
+- name: Retrieve pfSense API key for kill switch (vm001)
+  ansible.builtin.raw: cat /var/db/pfsense_api_key
+  delegate_to: pfsense-vm001
+  register: kibana_pfsense_killswitch_api_key
+  changed_when: false
+  no_log: true
+
+- name: Retrieve pfSense API key for kill switch (vm1)
+  ansible.builtin.raw: cat /var/db/pfsense_api_key
+  delegate_to: pfsense-vm1
+  register: kibana_pfsense_vm1_killswitch_api_key
+  changed_when: false
+  no_log: true
+
+- name: Write pfSense API keys for kill switch
+  ansible.builtin.copy:
+    content: |
+      {
+        "{{ pfsense_vm001_masked_lan_root }}.98.1": "{{ kibana_pfsense_killswitch_api_key.stdout | trim }}",
+        "{{ pfsense_vm1_masked_lan_root }}.98.1": "{{ kibana_pfsense_vm1_killswitch_api_key.stdout | trim }}"
+      }
+    dest: /opt/kibana/killswitch/api_keys.json
+    mode: '0600'
+  no_log: true
+
+# Déploiement docker-compose
+
+- name: Deploy docker-compose from template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
     dest: /opt/kibana/docker-compose.yml
     mode: '0644'
 
-- name: Launch Kibana container
+- name: Stop existing containers before redeploy
+  ansible.builtin.command: docker compose down
+  args:
+    chdir: "/opt/kibana"
+  failed_when: false
+  changed_when: false
+
+- name: Launch Kibana + ElastAlert2 + Filebeat containers
   ansible.builtin.command: docker compose up -d
   args:
     chdir: "/opt/kibana"
@@ -28,6 +251,59 @@
     'Recreated' in kibana_docker_compose_output.stderr
 
 
+# Index patterns — recréés à chaque run pour survivre à un reset de Kibana
+- name: Wait for Kibana API to be available
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/status"
+    method: GET
+    status_code: [200]
+  register: kibana_status
+  until: kibana_status.status == 200
+  retries: 30
+  delay: 5
+
+- name: Create/refresh Kibana index patterns
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/saved_objects/index-pattern/{{ item.id }}?overwrite=true"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      attributes:
+        title: "{{ item.title }}"
+        timeFieldName: "@timestamp"
+    status_code: [200]
+  loop:
+    - { id: "filebeat-7.10.2", title: "filebeat-7.10.2-*" }
+    - { id: "pfsense-logs", title: "pfsense-logs-*" }
+
+- name: Set default index pattern
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/kibana/settings/defaultIndex"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      value: "filebeat-7.10.2"
+    status_code: [200]
+
+# Dashboards — recréés à chaque run pour survivre à un reset de Kibana
+- name: Create/refresh Kibana dashboards and visualizations
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:5601/api/saved_objects/_bulk_create?overwrite=true"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body: "{{ lookup('file', 'kibana/dashboards.json') | from_json }}"
+    status_code: [200]
+
+# Vault
 - name: Fail if Vault credentials are missing
   ansible.builtin.fail:
     msg: "vault_kibana_password is not set"
@@ -68,7 +344,14 @@
       X-Vault-Token: "{{ kibana_vault_login.json.auth.client_token }}"
     body_format: json
     body:
-      data: [] # No data yet, see netbox task for an example
+      data:
+        kibana_url: "http://{{ ansible_host }}:5601"
+        elasticsearch_host: "{{ ansible_host }}"
+        elasticsearch_port: "9200"
+        elastalert_writeback_index: "elastalert"
+        deployed_at: "{{ ansible_date_time.iso8601 }}"
+    status_code: [200, 204]
   when:
+    - (kibana_vault_health.status | default(0)) == 200
     - (kibana_vault_login.status | default(0)) == 200
   no_log: true

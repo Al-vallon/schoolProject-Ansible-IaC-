@@ -108,6 +108,13 @@ pfsense_firewall:
       source: NET:MANAGEMENT
       destination: any
 
+    - descr: "KILL SWITCH block all WAN"
+      interface: wan
+      action: block
+      source: any
+      destination: any
+      disabled: true
+
   lan_rules:
     - descr: "allow outbound internet"
       interface: lan

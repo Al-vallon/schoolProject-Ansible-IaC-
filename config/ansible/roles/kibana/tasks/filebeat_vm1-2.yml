@@ -1,0 +1,38 @@
+---
+- name: Create Filebeat directory on vm1-2
+  ansible.builtin.file:
+    path: /opt/filebeat
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy filebeat.yml config on vm1-2
+  ansible.builtin.template:
+    src: filebeat-vm1-2/filebeat.yml.j2
+    dest: /opt/filebeat/filebeat.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Filebeat vm1-2
+
+- name: Deploy docker-compose on vm1-2
+  ansible.builtin.template:
+    src: filebeat-vm1-2/docker-compose.yml.j2
+    dest: /opt/filebeat/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Filebeat vm1-2
+
+- name: Pull Filebeat image on vm1-2
+  ansible.builtin.command:
+    cmd: docker compose pull
+    chdir: /opt/filebeat
+  changed_when: false
+
+- name: Start Filebeat on vm1-2
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: /opt/filebeat
+  changed_when: false

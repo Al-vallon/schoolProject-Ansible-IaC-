@@ -1,0 +1,36 @@
+filebeat.inputs:
+
+  # Logs système vm001-2
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/auth.log
+      - /var/log/syslog
+    ignore_missing: true
+    scan_frequency: 10s
+    fields:
+      service: system
+    fields_under_root: false
+
+  # Logs pfSense via syslog UDP
+  - type: syslog
+    enabled: true
+    protocol.udp:
+      host: "0.0.0.0:514"
+    fields:
+      service: pfsense
+    fields_under_root: false
+
+output.elasticsearch:
+  hosts: ["172.17.0.1:9200"]
+  indices:
+    - index: "pfsense-logs-%{+yyyy.MM.dd}"
+      when.equals:
+        fields.service: "pfsense"
+    - index: "filebeat-7.10.2-%{+yyyy.MM.dd}"
+
+setup.ilm.enabled: false
+setup.template.name: "filebeat-7.10.2"
+setup.template.pattern: "filebeat-7.10.2-*"
+
+logging.level: info

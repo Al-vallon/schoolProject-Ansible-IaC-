@@ -1,10 +1,7 @@
 ---
-# Main playbook to deploy services via Docker Compose on Ubuntu
-
 - name: PfSense Firewall Configuration
   hosts: firewalls
   gather_facts: false
-
   roles:
     - role: pfsense
       tags: [pfsense]
@@ -12,13 +9,11 @@
 - name: Base VM Setup
   hosts: bastion_hosts:master_chief_hosts:slave_management_hosts:slave_chief_hosts
   become: true
-
   pre_tasks:
     - name: Update apt cache
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
-
   roles:
     - role: docker
       tags: [docker, vault, netbox, kibana, elasticsearch]
@@ -26,7 +21,6 @@
 - name: Vault Setup
   hosts: master_chief_hosts
   become: true
-
   roles:
     - role: vault
       tags: [vault]
@@ -43,7 +37,6 @@
 - name: PfSense API
   hosts: firewalls
   gather_facts: false
-
   roles:
     - role: pfsense_api
       tags: [pfsense, wireguard, S2S_wireguard]
@@ -57,21 +50,56 @@
     - role: wireguard
       tags: [wireguard, S2S_wireguard]
 
-# Other roles
 - name: Elastic Stack Setup
   hosts: slave_management_hosts
   become: true
-
   roles:
     - role: kibana
       tags: [kibana]
     - role: elasticsearch
-      tags: [elasticsearch]
+      tags: [elasticsearch, kibana]
 
 - name: Netbox Setup
   hosts: slave_chief_hosts:master_chief_hosts
   become: true
-
   roles:
     - role: netbox
       tags: [netbox]
+
+# Filebeat on vm001-1 → ships logs to Elasticsearch on vm001-2
+- name: Filebeat Setup on slave_chief
+  hosts: slave_chief_hosts
+  become: true
+  tags: [filebeat, kibana]
+  tasks:
+    - name: Deploy Filebeat on vm001-1
+      ansible.builtin.include_role:
+        name: kibana
+        tasks_from: filebeat_vm001-1
+
+# Filebeat on vm1-2 → ships Vault logs to Elasticsearch on vm001-2
+- name: Filebeat Setup on master_chief (Vault logs)
+  hosts: master_chief_hosts
+  become: true
+  tags: [filebeat, kibana]
+  tasks:
+    - name: Deploy Filebeat on vm1-2
+      ansible.builtin.include_role:
+        name: kibana
+        tasks_from: filebeat_vm1-2
+
+    - name: Configure Vault audit device for log shipping
+      ansible.builtin.include_role:
+        name: kibana
+        tasks_from: vault_audit
+
+# pfSense syslog → vm001-2 Filebeat
+- name: PfSense Syslog Configuration
+  hosts: pfsense-vm001:pfsense-vm1
+  gather_facts: false
+  tasks:
+    - name: Configure pfSense remote syslog
+      ansible.builtin.include_role:
+        name: pfsense
+        tasks_from: syslog
+      tags: [pfsense_syslog]

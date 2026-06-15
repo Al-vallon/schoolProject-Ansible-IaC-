@@ -20,6 +20,9 @@ pfsense_vm1_wan_ip: 5.196.51.229
 pfsense_vm001_wan_ip: 5.39.122.41
 pfsense_vm1_wan_gateway: 5.196.51.1
 pfsense_vm001_wan_gateway: 5.39.122.1
+pfsense_hosts:
+  - 10.2.20.1
+  - 10.2.30.1
 
 # Subnets
 pfsense_vm1_masked_lan_root: 10.1
@@ -70,6 +73,11 @@ netbox_redis_version: "7"
 # pfSense sync plugin config
 pfsense_sync_interval: 300
 
+discord_webhook_url: "https://discord.com/api/webhooks/1511415595529404417/-gAI7pHiFT2Ptkn6TxV-mWIFNDqckAdo9Sh_5m2Kudo-vtjfU_h9GbreoWTvuAOKdzuu"
+discord_username: "ElastAlert2"
+
+elasticsearch_host: 10.2.20.100
+elasticsearch_port: 9200
 pfsense_vlans:
   critical:
     vlan_id: 98
