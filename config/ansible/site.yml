@@ -31,6 +31,14 @@
     - role: vault
       tags: [vault]
 
+- name: Nginx Reverse Proxy Setup
+  hosts: master_chief_hosts
+  become: true
+
+  roles:
+    - role: nginx_proxy
+      tags: [nginx_proxy]
+
 # After the Vault setup so it can add the token to the vault
 - name: PfSense API
   hosts: firewalls
@@ -61,7 +69,7 @@
       tags: [elasticsearch]
 
 - name: Netbox Setup
-  hosts: slave_chief_hosts
+  hosts: slave_chief_hosts:master_chief_hosts
   become: true
 
   roles:

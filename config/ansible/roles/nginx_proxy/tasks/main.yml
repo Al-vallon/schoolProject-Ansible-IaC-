@@ -1,0 +1,58 @@
+---
+# Nginx Reverse Proxy deployment tasks
+
+- name: Create nginx proxy directory
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_base_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Create nginx conf.d directory
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_base_dir }}/conf.d"
+    state: directory
+    mode: '0755'
+
+- name: Deploy nginx main configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_proxy_base_dir }}/nginx.conf"
+    mode: '0644'
+  notify: Restart nginx proxy
+
+- name: Deploy virtual host configurations
+  ansible.builtin.template:
+    src: vhost.conf.j2
+    dest: "{{ nginx_proxy_base_dir }}/conf.d/{{ item.name }}.conf"
+    mode: '0644'
+  loop: "{{ nginx_proxy_backends }}"
+  loop_control:
+    label: "{{ item.name }}.{{ item.domain }}"
+  notify: Restart nginx proxy
+
+- name: Deploy docker-compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ nginx_proxy_base_dir }}/docker-compose.yml"
+    mode: '0644'
+  notify: Restart nginx proxy
+
+- name: Start nginx proxy with Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ nginx_proxy_base_dir }}"
+  changed_when: false
+
+- name: Wait for nginx proxy to be ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ nginx_proxy_port }}/nginx-health"
+    status_code: [200, 404]
+  register: nginx_proxy_health
+  until: nginx_proxy_health.status in [200, 404]
+  retries: 10
+  delay: 3
+  ignore_errors: true
+
+- name: Display nginx proxy status
+  ansible.builtin.debug:
+    msg: "Nginx reverse proxy is running on port {{ nginx_proxy_port }}"

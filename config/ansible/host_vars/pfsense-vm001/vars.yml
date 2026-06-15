@@ -28,32 +28,40 @@ pfsense_static_hosts:
   vm1_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
   vm2_lan_ip: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
 
+# All DNS entries point to the reverse proxy on vm1-2 (cluster 1, via WireGuard tunnel)
+reverse_proxy_ip: "{{ hostvars['pfsense-vm1']['pfsense_static_hosts']['vm2_lan_ip'] }}"
+
 pfsense_dns_resolver:
   hosts:
-    - host: netbox
+    - host: netbox.1
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm1_lan_ip }}"
-      descr: "Netbox"
+      ip: "{{ reverse_proxy_ip }}"
+      descr: "Netbox (master cluster) via reverse proxy"
+
+    - host: netbox.2
+      domain: arpa
+      ip: "{{ reverse_proxy_ip }}"
+      descr: "Netbox (cluster 2) via reverse proxy"
 
     - host: vault
       domain: arpa
-      ip: "{{ hostvars['pfsense-vm1']['pfsense_static_hosts']['vm2_lan_ip'] }}"
-      descr: "Vault temporaraire pour pas embêter cluster 1"
-
-    - host: filebeat
-      domain: arpa
-      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "Filebeat"
+      ip: "{{ reverse_proxy_ip }}"
+      descr: "Vault via reverse proxy"
 
     - host: kibana
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "Kibana"
+      ip: "{{ reverse_proxy_ip }}"
+      descr: "Kibana via reverse proxy"
 
     - host: elastic
       domain: arpa
-      ip: "{{ pfsense_static_hosts.vm2_lan_ip }}"
-      descr: "ElasticSearch host override"
+      ip: "{{ reverse_proxy_ip }}"
+      descr: "Elasticsearch via reverse proxy"
+
+    - host: filebeat
+      domain: arpa
+      ip: "{{ reverse_proxy_ip }}"
+      descr: "Filebeat via reverse proxy"
 
 # WireGuard host-specific settings
 # Remote site LAN range, reachable through the tunnel

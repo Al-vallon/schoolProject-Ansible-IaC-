@@ -47,10 +47,10 @@ services:
       - "{{ netbox_base_dir }}/plugin_config.py:/etc/netbox/config/plugins.py:ro"
     healthcheck:
       test: ["CMD-SHELL", "/opt/netbox/venv/bin/python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8080/login/\")' || exit 1"]
-      interval: 15s
+      interval: 10s
       timeout: 5s
-      retries: 10
-      start_period: 120s
+      retries: 30
+      start_period: 30s
 
   netbox-worker:
     image: netbox-custom:v{{ netbox_version }}

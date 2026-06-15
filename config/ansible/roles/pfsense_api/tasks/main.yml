@@ -116,6 +116,7 @@
     status_code: [200]
   register: pfsense_api_vault_health
   failed_when: false
+  delegate_to: pfsense-vm1 # No wireguard yet
   tags: [pfsense]
 
 - name: Warn if Vault not accessible
@@ -137,6 +138,7 @@
   when:
     - (pfsense_api_vault_health.status | default(0)) == 200
   no_log: true
+  delegate_to: pfsense-vm1 # No wireguard yet
   tags: [pfsense]
 
 - name: Store pfSense API key in Vault
@@ -154,4 +156,5 @@
   when:
     - (pfsense_api_vault_login.status | default(0)) == 200
   no_log: true
+  delegate_to: pfsense-vm1  # No wireguard yet
   tags: [pfsense]
