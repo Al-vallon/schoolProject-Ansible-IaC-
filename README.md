@@ -20,6 +20,8 @@
     - [Project PDF](doc/requirements/project.pdf)
 - [Specifications](doc/specifications/specifications.md)
     > Final specifications written by the team
+- [Incidents & recovery](doc/incident/README.md)
+    > Error recovery plan and incident procedures
 - [Glossary](doc/glossary.md)
     > Explicit the project specific vocabulary
 

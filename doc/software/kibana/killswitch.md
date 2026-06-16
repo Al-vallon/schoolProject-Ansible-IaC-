@@ -12,13 +12,18 @@ Code source : `config/ansible/roles/kibana/files/killswitch/app.py`
 - `GET /` : interface web (statut + bouton)
 - `GET /status` : interroge les deux pfSense via leur API REST
   (`/api/v2/firewall/rules`) et renvoie :
-  - `active` : la règle est activée (`disabled: false`) sur **les deux**
-    pare-feux → WAN bloqué
-  - `inactive` : la règle est désactivée sur les deux → trafic normal
+  - `active` : la règle est **désactivée** (`disabled: true`) sur **les
+    deux** pare-feux → trafic WAN normal
+  - `inactive` : la règle est **activée** (`disabled: false`) sur les
+    deux → WAN bloqué
   - `error` : un hôte injoignable ou état incohérent entre les deux
 - `POST /activate` / `POST /deactivate` : modifie la règle sur les
-  **deux** pfSense (PUT `/firewall/rules` puis POST
-  `/firewall/apply/`). Échoue si un seul des deux hôtes ne répond pas.
+  **deux** pfSense (`PATCH /firewall/rule` puis `POST /firewall/apply/`).
+  Échoue si un seul des deux hôtes ne répond pas.
+
+> **Note sémantique :** dans l'interface, « WAN actif » correspond au
+> statut API `active` (règle désactivée, trafic normal). « WAN coupé »
+> correspond à `inactive` (règle activée, Internet bloqué).
 
 ## Configuration / déploiement
 
@@ -59,3 +64,5 @@ http://10.2.20.100:8080
   `10.2.98.1`) est injoignable depuis `vm001-2`, ou les deux pare-feux
   sont dans un état différent (un actif, l'autre non) → vérifier
   manuellement la règle `KILL SWITCH block all WAN` sur chaque pfSense.
+
+Voir aussi le [plan de reprise sur erreur](../../incident/plan-reprise-sur-erreur.md#annexe-a--pfsense-pare-feu-interfaces-kill-switch).
