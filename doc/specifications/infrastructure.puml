@@ -1,0 +1,124 @@
+@startuml
+title Infrastructure overview - T-NSA-810-CIA (multi-site Proxmox)
+
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Helvetica
+skinparam packageStyle rectangle
+skinparam rectangle {
+  BackgroundColor #FFE6CC
+  BorderColor #D79B00
+}
+skinparam node {
+  BackgroundColor #F8CECC
+  BorderColor #B85450
+}
+skinparam frame {
+  BackgroundColor #FFFFFF
+  BorderColor #6C8EBF
+}
+
+' ===================== External =====================
+actor "Admin\n(Ansible / IaC)\nOutside network" as admin
+actor "Authorised Users\nOutside network" as auth_users
+actor "External / Unauthorised Users\n(Guest)\nOutside network" as users
+
+cloud "Internet\n(Authorised access)" as internet_auth
+cloud "Internet\n(Guest / Unauthorised)" as internet_pub
+
+' Addressing model note
+note as N_addr
+  Addressing model: 10.<SiteID>.<VLANID>.0/24
+  WireGuard site-to-site tunnel: 10.100.0.0/24 (UDP 51820)
+  VLANs:
+   - 10  Users       (employee workstations + internal apps)
+   - 20  Management  (admin apps: Elastic stack, ...)
+   - 98  Critical    (security infra: Vault, NetBox)
+   - 99  Bastion     (jump box, Site 1 only)
+   - 200 Guest       (isolated, internet only)
+end note
+
+' ===================== SITE 1 =====================
+package "SITE 1 - On-Prem\nProxmox node | LAN 10.1.0.0/16" as site1 {
+
+  node "pfSense  (pf1 / pfsense-vm1)\nWAN 5.196.51.229\nWireGuard tunnel 10.100.0.1/30" as pf1
+
+  frame "VLAN 99 - Bastion\n10.1.99.0/24" as s1_v99 {
+    rectangle "VM1-1\n**Bastion** (Jump Box)\nFilebeat" as vm1_1
+  }
+
+  frame "VLAN 98 - Critical\n10.1.98.0/24" as s1_v98 {
+    rectangle "VM1-2\n**Vault**\n**NetBox** (IPAM)\nFilebeat" as vm1_2
+  }
+
+  frame "VLAN 20 - Management\n10.1.20.0/24" as s1_v20
+  frame "VLAN 10 - Users\n10.1.10.0/24" as s1_v10
+  frame "VLAN 200 - Guest\n10.1.200.0/24" as s1_v200
+}
+
+' ===================== SITE 2 =====================
+package "SITE 2 - Remote\nProxmox node | LAN 10.2.0.0/16" as site2 {
+
+  node "pfSense  (pf001 / pfsense-vm001)\nWAN 5.39.122.41\nWireGuard tunnel 10.100.0.2/30" as pf001
+
+  frame "VLAN 98 - Critical\n10.2.98.0/24" as s2_v98 {
+    rectangle "VM001-1\n**NetBox** (IPAM)\n**NGINX** reverse-proxy\n(serves *.arpa names)" as vm001_1
+  }
+
+  frame "VLAN 20 - Management\n10.2.20.0/24" as s2_v20 {
+    rectangle "VM001-2\n**Kibana**\n**Elasticsearch**\nFilebeat" as vm001_2
+  }
+
+  frame "VLAN 10 - Users\n10.2.10.0/24" as s2_v10
+  frame "VLAN 200 - Guest\n10.2.200.0/24" as s2_v200
+}
+
+' ===================== Site 3 (future) =====================
+package "SITE 3 - Future (duplicate of remote)\nLAN 10.3.0.0/16" as site3 {
+  rectangle "VLANs 10 / 20 / 98 / 200\n(no Bastion)" as s3
+}
+
+' ===================== Links =====================
+' Authorised users / admin -> Internet -> VMs (via pfSense)
+admin --> internet_auth
+auth_users --> internet_auth
+internet_auth --> pf1 : authorised access\nto VMs
+internet_auth --> pf001 : authorised access\nto VMs
+
+' Guest / Unauthorised users -> Internet -> Bastion (VLAN 99)
+users --> internet_pub
+internet_pub ..> pf1 : access attempt\nto Bastion (VLAN 99)
+
+
+note right of vm001_1
+  NGINX reverse-proxy (VLAN 98 - Critical): single HTTP(S)
+  entry for internal web UIs, addressed via *.arpa, e.g.:
+   - kibana.<zone>.arpa -> Kibana (VM001-2)
+   - netbox.<zone>.arpa -> NetBox (VM001-1 / VM1-2)
+   - vault.<zone>.arpa  -> Vault (VM1-2, Site 1)
+end note
+
+pf1 <--> pf001 : **WireGuard S2S tunnel**\nUDP 51820\nLAN 10.1.0.0/16 <-> 10.2.0.0/16\ncarries Site 1 Filebeat logs
+
+' Intra-site: inter-VLAN routing only via pfSense
+pf1 -- s1_v99
+pf1 -- s1_v98
+pf1 -- s1_v20
+pf1 -- s1_v10
+pf1 -- s1_v200
+
+pf001 -- s2_v98
+pf001 -- s2_v20
+pf001 -- s2_v10
+pf001 -- s2_v200
+
+' Logs flow to Elastic stack on Site 2
+' Site 1 Filebeat logs go through the WireGuard tunnel (pf1 -> pf001)
+vm1_1 ..> pf1 : Filebeat logs
+vm1_2 ..> pf1 : Filebeat logs
+pf001 ..> vm001_2 : Filebeat logs (Site 1)\n-> Elasticsearch
+' Site 2 local logs
+vm001_1 ..> vm001_2 : logs (Filebeat)
+
+pf001 ..> site3 : easy onboarding\n(scalability)
+@enduml
