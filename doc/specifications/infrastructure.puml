@@ -19,11 +19,11 @@ skinparam frame {
 }
 
 ' ===================== External =====================
-actor "Admin\n(Ansible / IaC)\nOutside network" as admin
-actor "Authorised Users\nOutside network" as auth_users
-actor "External / Unauthorised Users\n(Guest)\nOutside network" as users
+actor "Admin\n(Ansible / IaC)\nIntranet" as admin
+actor "Authorised Users\nIntranet" as auth_users
+actor "External / Unauthorised Users\n(Guest)\nInside network" as users
 
-cloud "Internet\n(Authorised access)" as internet_auth
+cloud "Internet/Intranet\n(Authorised access)" as internet_auth
 cloud "Internet\n(Guest / Unauthorised)" as internet_pub
 
 ' Addressing model note
