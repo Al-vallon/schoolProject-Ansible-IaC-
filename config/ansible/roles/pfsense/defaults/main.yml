@@ -138,6 +138,15 @@ pfsense_firewall:
       destination: (self)
       after: top
 
+    - descr: "CRITICAL allow vm1 to Elasticsearch"
+      interface: critical
+      action: pass
+      protocol: tcp
+      source: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.critical.vlan_id }}.100"
+      destination: "{{ pfsense_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
+      destination_port: "9200"
+      before: "CRITICAL block private networks"
+
     - descr: "CRITICAL block private networks"
       interface: critical
       action: block
