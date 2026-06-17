@@ -102,6 +102,11 @@
         name: kibana
         tasks_from: vault_audit
 
+    - name: Deploy killswitch for pf1
+      ansible.builtin.include_role:
+        name: kibana
+        tasks_from: killswitch_vm1-2
+
 # pfSense syslog → vm001-2 Filebeat
 - name: PfSense Syslog Configuration
   hosts: pfsense-vm001:pfsense-vm1
