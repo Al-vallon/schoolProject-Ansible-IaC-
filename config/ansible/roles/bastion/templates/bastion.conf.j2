@@ -1,0 +1,59 @@
+{
+    "bastionName": "{{ bastion_name }}",
+    "bastionCommand": "{{ bastion_command }}",
+    "readOnlySlaveMode": false,
+    "adminAccounts": {{ bastion_admin_accounts | to_json }},
+    "superOwnerAccounts": {{ bastion_superowner_accounts | to_json }},
+    "allowedIngressSshAlgorithms": ["rsa", "ecdsa", "ed25519"],
+    "allowedEgressSshAlgorithms": ["rsa", "ecdsa", "ed25519"],
+    "minimumIngressRsaKeySize": 2048,
+    "defaultAccountEgressKeyAlgorithm": "ed25519",
+    "defaultAccountEgressKeySize": 256,
+    "dnsSupportLevel": 2,
+{% if bastion_allowed_networks | length > 0 %}
+    "allowedNetworks": {{ bastion_allowed_networks | to_json }},
+{% else %}
+    "allowedNetworks": [],
+{% endif %}
+{% if bastion_forbidden_networks | length > 0 %}
+    "forbiddenNetworks": {{ bastion_forbidden_networks | to_json }},
+{% else %}
+    "forbiddenNetworks": [],
+{% endif %}
+    "IPv4Allowed": true,
+    "IPv6Allowed": false,
+    "enableSyslog": {{ bastion_enable_syslog | to_json }},
+    "syslogFacility": "local7",
+    "syslogDescription": "bastion",
+    "enableGlobalAccessLog": {{ bastion_enable_global_access_log | to_json }},
+    "enableAccountAccessLog": {{ bastion_enable_account_access_log | to_json }},
+    "enableGlobalSqlLog": {{ bastion_enable_global_sql_log | to_json }},
+    "enableAccountSqlLog": {{ bastion_enable_account_sql_log | to_json }},
+    "ttyrecFilenameFormat": "%Y-%m-%d.%H-%M-%S.#usec#.&uniqid.&account.&user.&ip.&port.ttyrec",
+    "displayLastLogin": true,
+    "fanciness": "full",
+    "interactiveModeAllowed": true,
+    "interactiveModeTimeout": {{ bastion_interactive_mode_timeout }},
+    "interactiveModeByDefault": true,
+{% if bastion_idle_lock_timeout > 0 %}
+    "idleLockTimeout": {{ bastion_idle_lock_timeout }},
+{% else %}
+    "idleLockTimeout": 0,
+{% endif %}
+{% if bastion_idle_kill_timeout > 0 %}
+    "idleKillTimeout": {{ bastion_idle_kill_timeout }},
+{% else %}
+    "idleKillTimeout": 0,
+{% endif %}
+    "accountMFAPolicy": "{{ bastion_mfa_policy }}",
+    "accountMaxInactiveDays": 0,
+    "defaultLogin": "",
+    "keyboardInteractiveAllowed": true,
+    "passwordAllowed": true,
+    "telnetAllowed": false,
+    "accountUidMin": 2000,
+    "accountUidMax": 99999,
+    "groupGidMin": 500000,
+    "debug": false,
+    "documentationURL": "https://ovh.github.io/the-bastion/"
+}

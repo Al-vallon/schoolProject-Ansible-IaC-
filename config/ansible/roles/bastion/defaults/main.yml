@@ -1,0 +1,113 @@
+---
+# The Bastion defaults
+
+bastion_base_dir: "{{ services_base_dir }}/bastion"
+bastion_data_dir: "{{ bastion_base_dir }}/data"
+bastion_config_dir: "{{ bastion_base_dir }}/config"
+bastion_logs_dir: "{{ bastion_base_dir }}/logs"
+
+# SSH port for The Bastion container (exposed on host)
+bastion_ssh_port: 22222
+
+# HTTPS Proxy port (optional - disabled, only SSH needed)
+bastion_https_proxy_enabled: false
+bastion_https_proxy_port: 8443
+
+# Bastion identification
+bastion_name: "bastion"
+bastion_domain: "arpa"
+bastion_fqdn: "{{ bastion_name }}.{{ bastion_domain }}"
+
+# Bastion command template (shown to new users)
+bastion_command: "ssh USER@{{ bastion_fqdn }} -p {{ bastion_ssh_port }} -t --"
+
+# Admin accounts (will have full bastion admin rights)
+bastion_admin_accounts:
+  - "bastionadmin"
+
+# Super Owner accounts (can manage all groups)
+bastion_superowner_accounts: []
+
+# Network policies
+# Only allow egress connections to these networks (empty = no restriction)
+bastion_allowed_networks: []
+
+# Deny egress connections to these networks (takes precedence over allowed)
+bastion_forbidden_networks: []
+
+# Session policies
+bastion_idle_lock_timeout: 0      # seconds, 0 = disabled
+bastion_idle_kill_timeout: 0      # seconds, 0 = disabled
+bastion_interactive_mode_timeout: 300  # seconds
+
+# MFA policy: disabled, password-required, totp-required, any-required, enabled
+bastion_mfa_policy: "enabled"
+
+# Logging
+bastion_enable_syslog: true
+bastion_enable_global_access_log: true
+bastion_enable_account_access_log: true
+bastion_enable_global_sql_log: true
+bastion_enable_account_sql_log: true
+
+# Docker image
+bastion_docker_image: "ovhcom/the-bastion:sandbox"
+
+# First admin account to be created automatically
+bastion_first_admin_name: "bastionadmin"
+
+# =============================================================================
+# Groups Configuration
+# =============================================================================
+# Groups provide shared access to servers. Users in a group can access
+# all servers in the group's ACL using the group's egress key.
+#
+# Each group has:
+#   - name: group identifier
+#   - description: human-readable description
+#   - servers: list of servers to add to the group ACL
+#     - host: IP or hostname (used in bastion ACL)
+#     - user: remote user (default: root)
+#     - port: SSH port (default: 22)
+#     - delegate_to: ansible inventory hostname for key deployment
+#                    (required for automatic key deployment)
+#
+bastion_groups:
+  - name: infra
+    description: "Infrastructure team - access to all servers"
+    servers:
+      - host: "10.1.99.100"    # vm1-1 (bastion VLAN)
+        user: vm1
+        delegate_to: vm1-1
+      - host: "10.1.98.100"    # vm1-2 (critical VLAN)
+        user: vm2
+        delegate_to: vm1-2
+      - host: "10.2.98.100"    # vm001-1 (critical VLAN)
+        user: ubuntu1
+        delegate_to: vm001-1
+      - host: "10.2.20.100"    # vm001-2 (management VLAN)
+        user: ubuntu2
+        delegate_to: vm001-2
+
+  - name: management
+    description: "Management team - access to monitoring only"
+    servers:
+      - host: "10.2.20.100"    # vm001-2 (kibana/elastic)
+        user: ubuntu2
+        delegate_to: vm001-2
+
+# =============================================================================
+# Test Users Configuration
+# =============================================================================
+# Users to create for testing. Each user has:
+#   - name: username
+#   - groups: list of groups to add user to
+#
+bastion_users:
+  - name: testinfra
+    groups:
+      - infra
+
+  - name: testmgmt
+    groups:
+      - management

@@ -43,3 +43,10 @@ pfsense_firewall_wireguard_vlan_rules:
     source: any
     destination: "{{ wireguard_remote_lan_cidr }}"
     before: "MANAGEMENT block private networks"
+
+  - descr: "Allow to remote LAN via WireGuard (BASTION)"
+    interface: bastion
+    action: pass
+    source: any
+    destination: "{{ wireguard_remote_lan_cidr }}"
+    before: "BASTION block private networks"

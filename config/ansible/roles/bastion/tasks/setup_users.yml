@@ -1,0 +1,160 @@
+---
+# Setup bastion user accounts using proper --osh commands
+# This runs AFTER groups are created
+# This is for testing purposes only
+
+- name: Create directory for generated user keys
+  ansible.builtin.file:
+    path: "{{ bastion_base_dir }}/user_keys"
+    state: directory
+    mode: '0700'
+
+# Generate SSH keys first (before account creation)
+- name: Check if user SSH key already exists
+  ansible.builtin.stat:
+    path: "{{ bastion_base_dir }}/user_keys/{{ item.name }}_id_ed25519"
+  loop: "{{ bastion_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_user_key_check
+
+- name: Generate SSH keys for test users
+  ansible.builtin.command:
+    cmd: >
+      ssh-keygen -t ed25519 -f {{ bastion_base_dir }}/user_keys/{{ item.item.name }}_id_ed25519
+      -N "" -C "{{ item.item.name }}@bastion-test"
+  loop: "{{ bastion_user_key_check.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: not item.stat.exists
+  register: bastion_user_key_gen
+  changed_when: bastion_user_key_gen.rc == 0
+
+- name: Read generated public keys
+  ansible.builtin.slurp:
+    src: "{{ bastion_base_dir }}/user_keys/{{ item.name }}_id_ed25519.pub"
+  loop: "{{ bastion_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_user_pubkeys
+
+- name: Read generated private keys
+  ansible.builtin.slurp:
+    src: "{{ bastion_base_dir }}/user_keys/{{ item.name }}_id_ed25519"
+  loop: "{{ bastion_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_user_privkeys
+
+# Copy user public keys to container for account creation
+- name: Copy user public keys to container
+  ansible.builtin.shell: |
+    set -o pipefail
+    cat {{ bastion_base_dir }}/user_keys/{{ item.name }}_id_ed25519.pub | \
+    docker compose exec -T bastion tee /tmp/{{ item.name }}_key.pub > /dev/null
+  args:
+    chdir: "{{ bastion_base_dir }}"
+    executable: /bin/bash
+  loop: "{{ bastion_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: false
+
+- name: Check if user account exists
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion /opt/bastion/bin/plugin/restricted/accountInfo '' '' '' '' \
+      --account {{ item.name }} 2>&1
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  loop: "{{ bastion_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_user_check
+  failed_when: false
+  changed_when: false
+
+- name: Create user accounts
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion bash -c \
+      '/opt/bastion/bin/plugin/restricted/accountCreate "" "" "" "" \
+       --account {{ item.item.name }} --uid-auto < /tmp/{{ item.item.name }}_key.pub'
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  loop: "{{ bastion_user_check.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.rc != 0
+  register: bastion_user_create
+  changed_when: "'has been created' in (bastion_user_create.stdout | default(''))"
+
+- name: Add users to group membership
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion /opt/bastion/bin/plugin/group-gatekeeper/groupAddMember '' '' '' '' \
+      --group {{ item.1 }} \
+      --account {{ item.0.name }}
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  loop: "{{ bastion_users | subelements('groups', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }} -> {{ item.1 }}"
+  register: bastion_user_add_group
+  changed_when: "'added as member' in (bastion_user_add_group.stdout | default(''))"
+  failed_when: false
+
+# Build test commands for each user
+- name: Build user test info
+  ansible.builtin.set_fact:
+    bastion_user_test_commands: >-
+      {%- set result = [] -%}
+      {%- for user in bastion_users -%}
+        {%- set privkey = bastion_user_privkeys.results | selectattr('item.name', 'equalto', user.name) | first -%}
+        {%- set groups_list = user.groups | default([]) | join(', ') -%}
+        {%- set test_group = 'management' if 'management' in user.groups | default([]) else 'infra' -%}
+        {%- set group_def = bastion_groups | selectattr('name', 'equalto', test_group) | first -%}
+        {%- set test_server = group_def.servers | first -%}
+        {%- set _ = result.append({
+          'name': user.name,
+          'groups': groups_list,
+          'privkey': privkey.content | b64decode,
+          'test_host': test_server.host,
+          'test_user': test_server.user
+        }) -%}
+      {%- endfor -%}
+      {{ result }}
+
+# pause instead of debug to allow formatting
+- name: Display test user credentials
+  ansible.builtin.pause:
+    seconds: 1
+    prompt: |
+
+      User with role [{{ item.groups }}] created for testing purpose.
+      ================================
+      HOW TO TEST {{ item.name }} USER
+      ================================
+      Run the following commands to test a connection:
+      ================================
+      # Create key file
+      echo "{{ item.privkey }}" > {{ item.name }}_key && chmod 600 {{ item.name }}_key
+
+      # Try to connect through the bastion
+      ssh -i {{ item.name }}_key -p {{ bastion_ssh_port }} -t \
+      {{ item.name }}@{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }} -- {{ item.test_user }}@{{ item.test_host }}
+
+      ================================
+
+  loop: "{{ bastion_user_test_commands }}"
+  loop_control:
+    label: "{{ item.name }}"

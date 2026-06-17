@@ -1,0 +1,58 @@
+---
+# Deploy bastion group egress keys to target VMs
+# This runs on TARGET VMs, not on the bastion host
+# It fetches the egress public keys directly from the bastion container
+#
+# Required vars:
+#   - bastion_host: inventory name of the bastion server
+#   - bastion_groups_for_host: list of groups that should have access
+# Optional vars:
+#   - bastion_target_user: user to deploy keys for (default: ansible_user)
+
+- name: Fetch group egress keys from bastion container
+  ansible.builtin.shell: |
+    set -o pipefail
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name | default('bastionadmin') }} \
+      -e USER={{ bastion_first_admin_name | default('bastionadmin') }} \
+      -e HOME=/home/{{ bastion_first_admin_name | default('bastionadmin') }} \
+      bastion /opt/bastion/bin/plugin/open/groupInfo '' '' '' '' \
+      --group {{ item.name }} 2>&1 | \
+      grep -E '^from=".*" ssh-' || echo "KEY_NOT_FOUND"
+  args:
+    chdir: "{{ hostvars[bastion_host]['bastion_base_dir'] | default('/opt/services/bastion') }}"
+    executable: /bin/bash
+  delegate_to: "{{ bastion_host }}"
+  become: true
+  loop: "{{ bastion_groups_for_host }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_fetched_keys
+  changed_when: false
+
+- name: Ensure .ssh directory exists for target user
+  ansible.builtin.file:
+    path: "/home/{{ bastion_target_user | default(ansible_user) }}/.ssh"
+    state: directory
+    mode: '0700'
+    owner: "{{ bastion_target_user | default(ansible_user) }}"
+
+- name: Deploy egress keys to authorized_keys
+  ansible.builtin.lineinfile:
+    path: "/home/{{ bastion_target_user | default(ansible_user) }}/.ssh/authorized_keys"
+    regexp: '{{ item.item.name }}@bastion'
+    line: "{{ item.stdout }}"
+    state: present
+    create: true
+    mode: '0600'
+    owner: "{{ bastion_target_user | default(ansible_user) }}"
+  loop: "{{ bastion_fetched_keys.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when:
+    - item.stdout is defined
+    - "'KEY_NOT_FOUND' not in item.stdout"
+
+- name: Display deployment status
+  ansible.builtin.debug:
+    msg: "Bastion egress keys deployed for groups: {{ bastion_groups_for_host | map(attribute='name') | list | join(', ') }}"

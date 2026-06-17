@@ -88,6 +88,10 @@ pfsense_firewall:
       protocol: tcp
       destination: "{{ pfsense_static_hosts.vm2_lan_ip }}:22"
 
+    - descr: "SSH to Bastion"
+      protocol: tcp
+      destination: "{{ pfsense_static_hosts.vm1_lan_ip }}:22222"
+
   # Static WAN rules
   wan_rules:
     - descr: "allow CRITICAL outbound internet"
@@ -165,6 +169,22 @@ pfsense_firewall:
       source: any
       destination: (self)
       after: top
+
+    - descr: "BASTION allow SSH to CRITICAL VLAN"
+      interface: bastion
+      action: pass
+      protocol: tcp
+      source: any
+      destination: NET:CRITICAL
+      destination_port: 22
+
+    - descr: "BASTION allow SSH to MANAGEMENT VLAN"
+      interface: bastion
+      action: pass
+      protocol: tcp
+      source: any
+      destination: NET:MANAGEMENT
+      destination_port: 22
 
     - descr: "BASTION block private networks"
       interface: bastion

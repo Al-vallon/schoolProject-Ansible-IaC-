@@ -1,0 +1,122 @@
+---
+# Setup bastion groups using direct plugin calls (not osh.pl)
+# This runs AFTER the bastion is up and admin is created
+
+- name: Check if group exists
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion /opt/bastion/bin/plugin/open/groupInfo '' '' '' '' \
+      --group {{ item.name }} 2>&1
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  loop: "{{ bastion_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_group_check
+  failed_when: false
+  changed_when: false
+
+- name: Create groups
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion /opt/bastion/bin/plugin/restricted/groupCreate '' '' '' '' \
+      --group {{ item.item.name }} \
+      --owner {{ bastion_first_admin_name }} \
+      --algo ed25519 --size 256
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  loop: "{{ bastion_group_check.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.rc != 0
+  register: bastion_group_create
+  changed_when: "'has been created' in (bastion_group_create.stdout | default(''))"
+
+- name: Add servers to groups
+  ansible.builtin.shell: |
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion /opt/bastion/bin/plugin/group-aclkeeper/groupAddServer \
+      {{ item.1.user | default("root") }} \
+      {{ item.1.host }} \
+      {{ item.1.host }} \
+      {{ item.1.port | default(22) }} \
+      --group={{ item.0.name }} \
+      --force
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  loop: "{{ bastion_groups | subelements('servers', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }} -> {{ item.1.host }}"
+  register: bastion_group_add_server
+  changed_when: "'has been added' in (bastion_group_add_server.stdout | default(''))"
+  failed_when: false
+
+- name: Get group egress public keys
+  ansible.builtin.shell: |
+    set -o pipefail
+    docker compose exec -T \
+      -u {{ bastion_first_admin_name }} \
+      -e USER={{ bastion_first_admin_name }} \
+      -e HOME=/home/{{ bastion_first_admin_name }} \
+      bastion /opt/bastion/bin/plugin/open/groupInfo '' '' '' '' \
+      --group {{ item.name }} 2>&1 | \
+      grep -E '^from=".*" ssh-' || echo "KEY_NOT_FOUND"
+  args:
+    chdir: "{{ bastion_base_dir }}"
+    executable: /bin/bash
+  loop: "{{ bastion_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: bastion_group_keys
+  changed_when: false
+
+# Deploy group egress keys to target servers
+# Uses lineinfile with regex to replace any existing key for this group
+# while leaving other keys (manual, other groups) untouched
+- name: Ensure .ssh directory exists on target servers
+  ansible.builtin.file:
+    path: "/home/{{ item.1.user | default('root') }}/.ssh"
+    state: directory
+    mode: '0700'
+    owner: "{{ item.1.user | default('root') }}"
+  delegate_to: "{{ item.1.delegate_to }}"
+  become: true
+  loop: "{{ bastion_group_keys.results | subelements('item.servers', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.item.name }} -> {{ item.1.user | default('root') }}@{{ item.1.host }}"
+  when:
+    - item.0.stdout is defined
+    - "'KEY_NOT_FOUND' not in item.0.stdout"
+    - item.1.delegate_to is defined
+
+- name: Deploy group egress keys to target servers
+  ansible.builtin.lineinfile:
+    path: "/home/{{ item.1.user | default('root') }}/.ssh/authorized_keys"
+    regexp: '{{ item.0.item.name }}@bastion'
+    line: "{{ item.0.stdout }}"
+    state: present
+    create: true
+    mode: '0600'
+    owner: "{{ item.1.user | default('root') }}"
+  delegate_to: "{{ item.1.delegate_to }}"
+  become: true
+  loop: "{{ bastion_group_keys.results | subelements('item.servers', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.item.name }} -> {{ item.1.user | default('root') }}@{{ item.1.host }}"
+  when:
+    - item.0.stdout is defined
+    - "'KEY_NOT_FOUND' not in item.0.stdout"
+    - item.1.delegate_to is defined
+
+- name: Display group setup info
+  ansible.builtin.debug:
+    msg: "Groups configured: {{ bastion_groups | map(attribute='name') | list | join(', ') }}"

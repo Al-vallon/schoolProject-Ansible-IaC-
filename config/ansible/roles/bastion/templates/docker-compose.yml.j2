@@ -1,0 +1,49 @@
+---
+# Docker Compose configuration for The Bastion
+# https://github.com/ovh/the-bastion
+
+services:
+  bastion:
+    image: {{ bastion_docker_image }}
+    container_name: thebastion
+    hostname: {{ bastion_name }}
+    restart: unless-stopped
+    
+    # Use host network to access all routes (WireGuard, VLANs)
+    network_mode: host
+    
+    # Run with init to handle zombie processes
+    init: true
+    
+    # Required capabilities for proper functioning
+    cap_add:
+      - SYS_PTRACE  # For ttyrec session recording
+    
+    # Note: network_mode: host, the bastion listens on port 22
+    
+    volumes:
+      # Persistent data (writable - bastion needs to write configs)
+      - {{ bastion_data_dir }}/home:/home
+      - {{ bastion_data_dir }}/etc-bastion:/etc/bastion
+      
+      # Logs
+      - {{ bastion_logs_dir }}:/var/log/bastion
+    
+    # Environment variables
+    environment:
+      - TZ=Europe/Paris
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "sshd"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"

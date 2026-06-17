@@ -1,0 +1,38 @@
+---
+# Host-specific variables for vm1-1 (Bastion host)
+
+# Bastion configuration
+bastion_name: "bastion"
+bastion_domain: "arpa"
+
+# Admin accounts for The Bastion
+bastion_admin_accounts:
+  - "bastionadmin"
+
+# First admin account to create
+bastion_first_admin_name: "bastionadmin"
+
+# Path to the SSH public key for the first admin (on the Ansible controller)
+# This will be used to create the initial admin account
+# bastion_admin_ssh_pubkey_path: "~/.ssh/id_ed25519.pub"
+
+# Network restrictions (optional)
+# Only allow egress connections to internal networks
+bastion_allowed_networks:
+  - "10.1.0.0/16"   # Master site
+  - "10.2.0.0/16"   # Slave site
+  - "10.100.0.0/24" # WireGuard tunnel
+  - "10.101.0.0/24" # WireGuard users (master)
+  - "10.102.0.0/24" # WireGuard users (slave)
+
+# Forbidden networks (takes precedence over allowed)
+bastion_forbidden_networks: []
+
+# Session policies
+bastion_interactive_mode_timeout: 300
+
+# MFA policy
+bastion_mfa_policy: "enabled"
+
+# Enable HTTPS proxy for web service access
+bastion_https_proxy_enabled: true
