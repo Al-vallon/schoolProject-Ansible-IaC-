@@ -14,15 +14,14 @@ Le rôle Ansible `kibana` déploie en réalité une **stack complète** sur
 | `kibana` | Interface web (port `5601`) |
 | `elastalert2` | Alerting basé sur Elasticsearch (Discord) |
 | `filebeat` | Réception syslog (port `514/udp`) + logs système locaux |
-| `killswitch-ui` | Interface web pour couper/rétablir le WAN des pfSense (port `8080`) |
+| `killswitch-ui` | Interface web pour couper/rétablir le WAN de pf001 (port `8080`) |
 
 ## Déploiement
 
 - Hôte : `vm001-2`
 - Image Kibana : `docker.elastic.co/kibana/kibana-oss:7.10.2`
 - Connexion à Elasticsearch : `http://{{ elasticsearch_host }}:{{ elasticsearch_port }}`
-- X-Pack désactivé (security, reporting, ml, graph, watcher) — pas
-  d'authentification sur Kibana
+- X-Pack désactivé (security, reporting, ml, graph, watcher)
 
 Fichiers Ansible :
 - Rôle : `config/ansible/roles/kibana/`
@@ -31,8 +30,23 @@ Fichiers Ansible :
 
 ## Accès
 
+Kibana n'est **pas exposé directement** — il est accessible uniquement via le
+reverse proxy nginx (`kibana.arpa`, port `80`) qui impose une
+**authentification HTTP Basic Auth**.
+
+Identifiants : `vault_kibana_user` / `vault_kibana_password` (définis dans les
+`secret.yml` chiffrés via Ansible Vault).
+
+**Via tunnel SSH :**
+```bash
+ssh -L 8080:localhost:80 vm1-2
+# puis http://kibana.arpa:8080 (ajouter 127.0.0.1 kibana.arpa dans /etc/hosts)
 ```
-http://10.2.20.100:5601
+
+**Via proxy SOCKS :**
+```bash
+ssh -ND 9999 vm1-2
+# configurer le navigateur en SOCKS5 localhost:9999, puis http://kibana.arpa
 ```
 
 ## Voir aussi

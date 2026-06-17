@@ -6,11 +6,11 @@ Elasticsearch est le moteur de stockage et de recherche centralisé du
 projet. Il reçoit et indexe :
 
 - les logs systèmes (`auth.log`, `syslog`) des VMs,
-- les logs des conteneurs Docker (vm001-1),
+- les logs des conteneurs Docker (vm001-1, vm1-2),
 - les logs syslog des deux pare-feux pfSense (pfsense-vm1 et pfsense-vm001),
 
-envoyés par les agents **Filebeat**, et sert de source de données pour
-**Kibana** et **ElastAlert2**.
+envoyés par les trois agents **Filebeat** (vm001-1, vm001-2, vm1-2), et sert
+de source de données pour **Kibana** et **ElastAlert2**.
 
 ## Déploiement
 
@@ -33,6 +33,16 @@ Fichiers Ansible :
 | `elasticsearch_es_heap_size` | `256m` | Heap JVM (`-Xms`/`-Xmx`) |
 | `elasticsearch_host` | `10.2.20.100` | IP utilisée par les autres services pour s'y connecter |
 | `elasticsearch_port` | `9200` | Port API |
+
+## Accès réseau
+
+Elasticsearch n'est pas exposé publiquement. Il est joignable depuis :
+
+| Source | Chemin | Note |
+|--------|--------|------|
+| vm001-2 (même hôte) | `172.17.0.1:9200` (gateway Docker) ou `localhost:9200` | — |
+| vm001-1 (CRITICAL VLAN `10.2.98.100`) | `10.2.20.100:9200` | Règle pfSense `CRITICAL allow vm1 to Elasticsearch` requise |
+| vm1-2 (site 1, `10.1.98.100`) | `10.2.20.100:9200` via WireGuard S2S | Règle VLAN `Allow to remote LAN via WireGuard (MGMT)` |
 
 ## Sécurité / Vault
 

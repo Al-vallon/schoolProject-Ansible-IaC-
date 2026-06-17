@@ -2,8 +2,8 @@
 
 | Index | Source | Contenu |
 |---|---|---|
-| `filebeat-7.10.2-*` | vm001-1 + vm001-2 | logs système (`auth.log`, `syslog`, `fields.service: system`) et logs Docker (`fields.host`, `container.*` via `add_docker_metadata`) |
-| `pfsense-logs-*` | vm001-2 (input syslog UDP 514) | logs syslog des pare-feux pfsense-vm1 et pfsense-vm001 (`fields.service: pfsense`) |
+| `filebeat-7.10.2-*` | vm001-1, vm001-2, vm1-2 | logs système (`auth.log`, `syslog`, `fields.service: system`) et logs Docker (`container.*` via `add_docker_metadata`) |
+| `pfsense-logs-*` | vm001-2 (input syslog UDP 514) | logs syslog des deux pare-feux pfsense-vm1 et pfsense-vm001 (`fields.service: pfsense`) |
 
 ## Champs utiles pour filtrer
 

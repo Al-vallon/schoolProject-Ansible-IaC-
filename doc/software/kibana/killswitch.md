@@ -1,68 +1,82 @@
 # Kill Switch WAN
 
-Petite application web Python (`killswitch-ui`, port `8080`) qui permet
-de couper / rétablir l'accès WAN des deux pare-feux pfSense (pfsense-vm1
-et pfsense-vm001) en activant/désactivant une règle de pare-feu nommée
+Application web Python (`killswitch-ui`, port `8080`) permettant de couper /
+rétablir l'accès WAN d'un pare-feu pfSense en activant/désactivant la règle
 `KILL SWITCH block all WAN`.
 
 Code source : `config/ansible/roles/kibana/files/killswitch/app.py`
 
+## Architecture — deux déploiements indépendants
+
+Le killswitch est déployé **une instance par site** pour éviter de dépendre
+du tunnel WireGuard (vm001-2 ne peut pas joindre 10.1.98.1 directement) :
+
+| Instance | Hôte | Contrôle | Port |
+|----------|------|----------|------|
+| **killswitch vm001-2** | vm001-2 (`/opt/kibana/killswitch/`) | pf001 (`10.2.98.1`) | `8080` |
+| **killswitch vm1-2** | vm1-2 (`/opt/killswitch/`) | pf1 (`10.1.98.1`) | `8080` |
+
+Chaque instance n'appelle que le pfSense local — aucun trafic cross-site.
+
 ## Fonctionnement
 
 - `GET /` : interface web (statut + bouton)
-- `GET /status` : interroge les deux pfSense via leur API REST
-  (`/api/v2/firewall/rules`) et renvoie :
-  - `active` : la règle est **désactivée** (`disabled: true`) sur **les
-    deux** pare-feux → trafic WAN normal
-  - `inactive` : la règle est **activée** (`disabled: false`) sur les
-    deux → WAN bloqué
-  - `error` : un hôte injoignable ou état incohérent entre les deux
-- `POST /activate` / `POST /deactivate` : modifie la règle sur les
-  **deux** pfSense (`PATCH /firewall/rule` puis `POST /firewall/apply/`).
-  Échoue si un seul des deux hôtes ne répond pas.
+- `GET /status` : interroge le pfSense local via son API REST
+  (`GET /api/v2/firewall/rules`) et renvoie :
+  - `active` : règle **désactivée** (`disabled: true`) → trafic WAN normal
+  - `inactive` : règle **activée** (`disabled: false`) → WAN bloqué
+  - `error` : hôte injoignable ou règle absente
+- `POST /activate` / `POST /deactivate` : modifie la règle
+  (`PATCH /api/v2/firewall/rule` puis `POST /api/v2/firewall/apply/`).
 
-> **Note sémantique :** dans l'interface, « WAN actif » correspond au
-> statut API `active` (règle désactivée, trafic normal). « WAN coupé »
-> correspond à `inactive` (règle activée, Internet bloqué).
+> **Note sémantique :** « WAN actif » = règle désactivée = trafic normal.
+> « WAN coupé » = règle activée = Internet bloqué.
 
 ## Configuration / déploiement
 
-Variables d'environnement du conteneur :
+Déployé via `config/ansible/roles/kibana/tasks/main.yml` (vm001-2) et
+`config/ansible/roles/kibana/tasks/killswitch_vm1-2.yml` (vm1-2).
+
+Variables d'environnement par instance :
 
 ```yaml
-environment:
-  - PFSENSE_HOSTS=["10.1.98.1", "10.2.98.1"]
-volumes:
-  - ./killswitch/api_keys.json:/app/api_keys.json:ro
+# vm001-2
+PFSENSE_HOSTS: '["10.2.98.1"]'
+
+# vm1-2
+PFSENSE_HOSTS: '["10.1.98.1"]'
 ```
 
-`api_keys.json` est généré par Ansible
-(`config/ansible/roles/kibana/tasks/main.yml`) :
+`api_keys.json` généré automatiquement par Ansible (clé récupérée via
+`cat /var/db/pfsense_api_key` sur chaque pfSense) :
 
 ```json
-{
-  "10.1.98.1": "<clé API pfsense-vm1>",
-  "10.2.98.1": "<clé API pfsense-vm001>"
-}
+{ "10.x.98.1": "<clé API>" }
 ```
 
-Les clés sont récupérées sur chaque pfSense via
-`cat /var/db/pfsense_api_key` (générées par le rôle `pfsense_api`).
+## Prérequis pfSense
+
+La règle `KILL SWITCH block all WAN` doit exister sur chaque pfSense.
+Elle est créée par le rôle `pfsense` (`roles/pfsense/tasks/firewall.yml`,
+tâche `Add kill switch WAN rule to aggregate list`), initialement
+désactivée (`disabled: true`).
 
 ## Accès
 
-```
-http://10.2.20.100:8080
+```bash
+# Pour pf001 (depuis vm001-2) :
+ssh -L 8080:localhost:8080 vm001-2
+
+# Pour pf1 (depuis vm1-2) :
+ssh -L 8080:localhost:8080 vm1-2
 ```
 
 ## Dépannage
 
-- **403 sur activate/deactivate** : problème de privilèges API en
-  écriture sur pfSense (System > REST API > Settings, et privilèges du
-  compte `admin` dans User Manager).
-- **status renvoie `error`** : un des deux hôtes (`10.1.98.1` ou
-  `10.2.98.1`) est injoignable depuis `vm001-2`, ou les deux pare-feux
-  sont dans un état différent (un actif, l'autre non) → vérifier
-  manuellement la règle `KILL SWITCH block all WAN` sur chaque pfSense.
+- **405 sur activate/deactivate** : vérifier dans l'UI pfSense que
+  `System > REST API > Settings > Read Only` est désactivé.
+- **status renvoie `error`** : le pfSense local est injoignable ou la
+  règle `KILL SWITCH block all WAN` n'existe pas → relancer
+  `./run.sh --tags pfsense`.
 
 Voir aussi le [plan de reprise sur erreur](../../incident/disaster-recovery-plan.md#appendix-a--pfsense-firewall-interfaces-kill-switch).
