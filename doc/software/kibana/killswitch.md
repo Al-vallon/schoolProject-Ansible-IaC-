@@ -65,4 +65,4 @@ http://10.2.20.100:8080
   sont dans un état différent (un actif, l'autre non) → vérifier
   manuellement la règle `KILL SWITCH block all WAN` sur chaque pfSense.
 
-Voir aussi le [plan de reprise sur erreur](../../incident/plan-reprise-sur-erreur.md#annexe-a--pfsense-pare-feu-interfaces-kill-switch).
+Voir aussi le [plan de reprise sur erreur](../../incident/disaster-recovery-plan.md#appendix-a--pfsense-firewall-interfaces-kill-switch).

@@ -7,7 +7,7 @@ l'infrastructure.
 
 | Document | Description |
 |----------|-------------|
-| [Plan de reprise sur erreur](plan-reprise-sur-erreur.md) | Stratégie complète : synthèse, matrices symptôme → action, procédure de rebuild, 10 annexes par composant |
+| [Disaster Recovery Plan](disaster-recovery-plan.md) | Stratégie complète : synthèse, matrices symptôme → action, procédure de rebuild, 10 annexes par composant |
 
 ## Documents connexes
 
