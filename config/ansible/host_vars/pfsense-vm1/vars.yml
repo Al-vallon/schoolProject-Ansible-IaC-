@@ -94,3 +94,27 @@ wireguard:
           descr: vm001 LAN
       endpoint: "{{ hostvars['pfsense-vm001']['pfsense_wan_ip'] }}"
       port: "{{ hostvars['pfsense-vm001']['wireguard']['listen_port'] }}"
+
+# NAT port forwards for bastion SSH access
+pfsense_nat:
+  rules:
+    - descr: "SSH to vm1-1"
+      interface: wan
+      protocol: tcp
+      source: any
+      destination: "(self):2222"
+      target: "{{ pfsense_static_hosts.vm1_lan_ip }}:22"
+
+    - descr: "SSH to vm1-2"
+      interface: wan
+      protocol: tcp
+      source: any
+      destination: "(self):2223"
+      target: "{{ pfsense_static_hosts.vm2_lan_ip }}:22"
+
+    - descr: "Bastion SSH"
+      interface: wan
+      protocol: tcp
+      source: any
+      destination: "(self):22222"
+      target: "{{ pfsense_static_hosts.vm1_lan_ip }}:22222"

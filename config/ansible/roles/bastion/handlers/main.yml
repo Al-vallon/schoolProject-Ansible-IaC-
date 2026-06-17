@@ -1,0 +1,23 @@
+---
+# Handlers for The Bastion role
+
+- name: Restart bastion
+  ansible.builtin.shell: |
+    set -o pipefail
+    docker compose restart
+  args:
+    chdir: "{{ bastion_base_dir }}"
+    executable: /bin/bash
+  listen: "Restart bastion"
+  changed_when: true
+
+- name: Wait for bastion sshd
+  ansible.builtin.command:
+    cmd: docker compose exec -T bastion pgrep -f sshd
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_sshd_wait
+  until: bastion_sshd_wait.rc == 0
+  retries: 30
+  delay: 2
+  changed_when: false
+  listen: "Restart bastion"

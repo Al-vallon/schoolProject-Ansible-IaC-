@@ -63,6 +63,11 @@ pfsense_dns_resolver:
       ip: "{{ reverse_proxy_ip }}"
       descr: "Filebeat via reverse proxy"
 
+    - host: bastion
+      domain: arpa
+      ip: "{{ hostvars['pfsense-vm1']['pfsense_static_hosts']['vm1_lan_ip'] }}"
+      descr: "SSH Bastion host (via WireGuard tunnel)"
+
 # WireGuard host-specific settings
 # Remote site LAN range, reachable through the tunnel
 wireguard_remote_lan_cidr: "10.1.0.0/16"

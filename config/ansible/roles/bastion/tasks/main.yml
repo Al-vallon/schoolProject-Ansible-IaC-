@@ -1,0 +1,210 @@
+---
+# The Bastion deployment tasks
+
+- name: Create bastion directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "{{ bastion_base_dir }}"
+    - "{{ bastion_data_dir }}"
+    - "{{ bastion_config_dir }}"
+    - "{{ bastion_logs_dir }}"
+    - "{{ bastion_data_dir }}/home"
+    - "{{ bastion_data_dir }}/etc-bastion"
+
+- name: Deploy bastion.conf configuration to data directory
+  ansible.builtin.template:
+    src: bastion.conf.j2
+    dest: "{{ bastion_data_dir }}/etc-bastion/bastion.conf"
+    mode: '0644'
+  notify: Restart bastion
+
+- name: Deploy docker-compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ bastion_base_dir }}/docker-compose.yml"
+    mode: '0644'
+  notify: Restart bastion
+
+- name: Start The Bastion with Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_compose_result
+  changed_when: "'Started' in bastion_compose_result.stdout or 'Created' in bastion_compose_result.stdout"
+
+- name: Wait for bastion container to be ready
+  ansible.builtin.command:
+    cmd: docker compose exec -T bastion pgrep -f sshd
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_sshd_check
+  until: bastion_sshd_check.rc == 0
+  retries: 30
+  delay: 2
+  changed_when: false
+  # With network_mode: host, sshd may not start if port conflicts - continue anyway
+  failed_when: false
+
+# Configure bastion SSH port (needed for network_mode: host to avoid port 22 conflict)
+- name: Configure bastion SSH port
+  ansible.builtin.shell: |
+    docker compose exec -T bastion sh -c '
+      if ! grep -q "^Port {{ bastion_ssh_port }}" /etc/ssh/sshd_config; then
+        sed -i "/^Port /d" /etc/ssh/sshd_config
+        echo "Port {{ bastion_ssh_port }}" >> /etc/ssh/sshd_config
+        echo "changed"
+      fi
+    '
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_ssh_port_config
+  changed_when: "'changed' in bastion_ssh_port_config.stdout"
+  notify: Restart bastion
+
+# Create system account home directories (required when mounting /home as volume)
+# The accounts exist in the image but their homes are missing in our empty volume
+- name: Create system account home directories
+  ansible.builtin.shell: |
+    docker compose exec -T bastion bash -c '
+      # Get UIDs/GIDs from passwd and create homes with correct ownership
+      for account in keykeeper allowkeeper keyreader proxyhttp logkeeper passkeeper oldkeeper; do
+        if id "$account" &>/dev/null; then
+          uid=$(id -u "$account")
+          gid=$(id -g "$account")
+          mkdir -p "/home/$account"
+          chown "$uid:$gid" "/home/$account"
+          chmod 700 "/home/$account"
+        fi
+      done
+    '
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  changed_when: false
+
+# Initialize bastion (required when mounting /home as volume)
+- name: Run bastion initialization
+  ansible.builtin.command:
+    cmd: docker compose exec -T bastion /opt/bastion/bin/admin/install --minimal
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_install
+  changed_when: false
+
+- name: Check if first admin account exists
+  ansible.builtin.command:
+    cmd: docker compose exec -T bastion id {{ bastion_first_admin_name }}
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_admin_check
+  failed_when: false
+  changed_when: false
+
+# Generate admin SSH key if not provided
+- name: Create admin keys directory
+  ansible.builtin.file:
+    path: "{{ bastion_base_dir }}/admin_keys"
+    state: directory
+    mode: '0700'
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is not defined
+
+- name: Check if admin key already exists
+  ansible.builtin.stat:
+    path: "{{ bastion_base_dir }}/admin_keys/{{ bastion_first_admin_name }}_id_ed25519"
+  register: bastion_admin_key_stat
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is not defined
+
+- name: Generate admin SSH key
+  ansible.builtin.command:
+    cmd: >
+      ssh-keygen -t ed25519
+      -f {{ bastion_base_dir }}/admin_keys/{{ bastion_first_admin_name }}_id_ed25519
+      -N "" -C "{{ bastion_first_admin_name }}@bastion-admin"
+  when: >
+    bastion_admin_check.rc != 0 and
+    bastion_admin_ssh_pubkey_path is not defined and
+    (bastion_admin_key_stat.stat is not defined or not bastion_admin_key_stat.stat.exists)
+  register: bastion_admin_key_gen
+  changed_when: bastion_admin_key_gen.rc == 0
+
+- name: Copy admin SSH public key to container (from provided path)
+  ansible.builtin.shell: |
+    set -o pipefail
+    cat {{ bastion_admin_ssh_pubkey_path }} | docker compose exec -T bastion tee /tmp/admin_key.pub > /dev/null
+  args:
+    chdir: "{{ bastion_base_dir }}"
+    executable: /bin/bash
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is defined
+  changed_when: false
+
+- name: Copy admin SSH public key to container (from generated key)
+  ansible.builtin.shell: |
+    set -o pipefail
+    cat {{ bastion_base_dir }}/admin_keys/{{ bastion_first_admin_name }}_id_ed25519.pub | \
+    docker compose exec -T bastion tee /tmp/admin_key.pub > /dev/null
+  args:
+    chdir: "{{ bastion_base_dir }}"
+    executable: /bin/bash
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is not defined
+  changed_when: false
+
+- name: Setup first admin account
+  ansible.builtin.shell: |
+    # See https://ovh.github.io/the-bastion/installation/basic.html#manually-create-our-first-bastion-account
+    # This creates the account AND grants all restricted commands
+    # Use stdin redirection so accountCreate plugin receives the key
+    docker compose exec -T bastion bash -c \
+      '/opt/bastion/bin/admin/setup-first-admin-account.sh {{ bastion_first_admin_name }} auto < /tmp/admin_key.pub'
+  args:
+    chdir: "{{ bastion_base_dir }}"
+  register: bastion_admin_setup
+  when: bastion_admin_check.rc != 0
+  changed_when: "'has been created' in bastion_admin_setup.stdout"
+
+- name: Read admin private key for display
+  ansible.builtin.slurp:
+    src: "{{ bastion_base_dir }}/admin_keys/{{ bastion_first_admin_name }}_id_ed25519"
+  register: bastion_admin_privkey
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is not defined
+
+- name: Display admin setup result with generated key
+  ansible.builtin.debug:
+    msg:
+      - "=============================================================================="
+      - "Admin account [{{ bastion_first_admin_name }}] created!"
+      - ""
+      - "Run the following commands to connect as admin:"
+      - ""
+      - "# Step 1: Create private key file"
+      - 'echo "{{ bastion_admin_privkey.content | b64decode }}" > {{ bastion_first_admin_name }}_key && chmod 600 {{ bastion_first_admin_name }}_key'
+      - ""
+      - "# Step 2: Connect"
+      - "ssh -i {{ bastion_first_admin_name }}_key -p {{ bastion_ssh_port }} {{ bastion_first_admin_name }}@{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }}"
+      - ""
+      - "=============================================================================="
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is not defined
+
+- name: Display admin setup result (user provided key)
+  ansible.builtin.debug:
+    msg: "Admin account created. Connect with: ssh -p {{ bastion_ssh_port }} {{ bastion_first_admin_name }}@{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }}"
+  when: bastion_admin_check.rc != 0 and bastion_admin_ssh_pubkey_path is defined
+
+- name: Display bastion connection info
+  ansible.builtin.debug:
+    msg:
+      - "The Bastion is now running!"
+      - ""
+      - "External access (via WAN):"
+      - "ssh {{ bastion_first_admin_name }}@{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }} -p {{ bastion_ssh_port }}"
+      - ""
+      - "To manage accounts and accesses, connect via SSH and use --osh commands."
+      - "Example: ssh {{ bastion_first_admin_name }}@{{ hostvars['pfsense-vm1']['pfsense_wan_ip'] }} -p {{ bastion_ssh_port }} -- --osh help"
+
+# Setup groups and their egress keys
+- name: Setup bastion groups
+  ansible.builtin.include_tasks: setup_groups.yml
+  when: bastion_groups | default([]) | length > 0
+
+# Setup test users
+- name: Setup bastion users
+  ansible.builtin.include_tasks: setup_users.yml
+  when: bastion_users | default([]) | length > 0

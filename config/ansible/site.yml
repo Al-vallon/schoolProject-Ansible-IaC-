@@ -16,7 +16,7 @@
         cache_valid_time: 3600
   roles:
     - role: docker
-      tags: [docker, vault, netbox, kibana, elasticsearch]
+      tags: [docker, vault, netbox, kibana, elasticsearch, bastion]
 
 - name: Vault Setup
   hosts: master_chief_hosts
@@ -49,6 +49,15 @@
   roles:
     - role: wireguard
       tags: [wireguard, S2S_wireguard]
+
+
+# The Bastion - SSH access control and audit
+- name: The Bastion Setup
+  hosts: bastion_hosts
+  become: true
+  roles:
+    - role: bastion
+      tags: [bastion]
 
 - name: Elastic Stack Setup
   hosts: slave_management_hosts
