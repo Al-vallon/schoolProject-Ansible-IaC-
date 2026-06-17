@@ -26,6 +26,7 @@ nginx_proxy_backends:
     domain: arpa
     backend_host: "{{ pfsense_vm001_masked_lan_root }}.{{ pfsense_vlans.management.vlan_id }}.100"
     backend_port: 5601
+    auth_required: true
 
   - name: elastic
     domain: arpa
