@@ -1,0 +1,13 @@
+services:
+  killswitch-ui:
+    image: python:3.11-slim
+    container_name: killswitch-ui
+    command: python /app/app.py
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./api_keys.json:/app/api_keys.json:ro
+    environment:
+      - PFSENSE_HOSTS=["{{ pfsense_vm1_masked_lan_root }}.98.1"]
+    restart: always

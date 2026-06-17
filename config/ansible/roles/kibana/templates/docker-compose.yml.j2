@@ -62,7 +62,7 @@ services:
       - ./killswitch/app.py:/app/app.py:ro
       - ./killswitch/api_keys.json:/app/api_keys.json:ro
     environment:
-      - PFSENSE_HOSTS=["{{ pfsense_vm001_masked_lan_root }}.98.1", "{{ pfsense_vm1_masked_lan_root }}.98.1"]
+      - PFSENSE_HOSTS=["{{ pfsense_vm001_masked_lan_root }}.98.1"]
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"
