@@ -20,6 +20,27 @@
     mode: '0644'
   notify: Restart nginx proxy
 
+- name: Create htpasswd directory
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_base_dir }}/htpasswd"
+    state: directory
+    mode: '0750'
+
+- name: Generate kibana htpasswd hash
+  ansible.builtin.shell:
+    cmd: "printf '%s' '{{ vault_kibana_password }}' | openssl passwd -apr1 -stdin"
+  register: nginx_proxy_kibana_htpasswd_hash
+  changed_when: false
+  no_log: true
+
+- name: Write kibana htpasswd file
+  ansible.builtin.copy:
+    content: "{{ vault_kibana_user }}:{{ nginx_proxy_kibana_htpasswd_hash.stdout }}\n"
+    dest: "{{ nginx_proxy_base_dir }}/htpasswd/kibana"
+    mode: '0640'
+  no_log: true
+  notify: Restart nginx proxy
+
 - name: Deploy virtual host configurations
   ansible.builtin.template:
     src: vhost.conf.j2
