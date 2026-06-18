@@ -1,30 +1,29 @@
-# Index Elasticsearch produits par Filebeat
+# Elasticsearch Indices Produced by Filebeat
 
-| Index | Source | Contenu |
+| Index | Source | Content |
 |---|---|---|
-| `filebeat-7.10.2-*` | vm001-1, vm001-2, vm1-2 | logs système (`auth.log`, `syslog`, `fields.service: system`) et logs Docker (`container.*` via `add_docker_metadata`) |
-| `pfsense-logs-*` | vm001-2 (input syslog UDP 514) | logs syslog des deux pare-feux pfsense-vm1 et pfsense-vm001 (`fields.service: pfsense`) |
+| `filebeat-7.10.2-*` | vm001-1, vm001-2, vm1-2 | System logs (`auth.log`, `syslog`, `fields.service: system`) and Docker container logs (`container.*` via `add_docker_metadata`) |
+| `pfsense-logs-*` | vm001-2 (syslog UDP input on port 514) | Syslog from both pfSense firewalls — pfsense-vm1 and pfsense-vm001 (`fields.service: pfsense`) |
 
-## Champs utiles pour filtrer
+## Useful fields for filtering
 
-- `fields.service` : `system` ou `pfsense`
-- `fields.host` : nom de l'hôte source (vm001-1, vm001-2)
-- `container.name` : nom du conteneur Docker (ex : `netbox`, `vault`, `kibana`)
-- `container.image.name` : image du conteneur
+- `fields.service`: `system` or `pfsense`
+- `fields.host`: source host name (vm001-1, vm001-2, vm1-2)
+- `container.name`: Docker container name (e.g. `netbox`, `vault`, `kibana`)
+- `container.image.name`: container image name
 
-## Exemples de requêtes Kibana (KQL)
+## Kibana query examples (KQL)
 
 ```
 fields.service : "pfsense"
 container.name : "netbox"
 message : *Failed password*
+fields.host : "vm1-2"
 ```
 
 ## Templates / ILM
 
-- `setup.ilm.enabled: false` — pas de gestion de cycle de vie des index,
-  ils s'accumulent (un index par jour, format `%{+yyyy.MM.dd}`).
+- `setup.ilm.enabled: false` — no index lifecycle management; indices accumulate one per day (`%{+yyyy.MM.dd}` suffix).
 - `setup.template.name/pattern: filebeat-7.10.2*`
 
-Voir [elasticsearch/troubleshooting.md](../elasticsearch/troubleshooting.md)
-pour le nettoyage des vieux index.
+See [elasticsearch/troubleshooting.md](../elasticsearch/troubleshooting.md) for cleaning up old indices.

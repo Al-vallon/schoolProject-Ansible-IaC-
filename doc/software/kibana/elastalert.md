@@ -1,24 +1,20 @@
-# ElastAlert2 — Alertes Discord
+# ElastAlert2 — Discord Alerts
 
-ElastAlert2 tourne dans un conteneur dédié (`elastalert2`), branché sur
-Elasticsearch (`172.17.0.1:9200` — IP de la passerelle Docker, accessible
-depuis tous les conteneurs de la stack Kibana). Il évalue les règles
-toutes les minutes (`run_every: 1m`) avec un `buffer_time` de 15 minutes,
-et envoie les alertes vers Discord via webhook
-(`discord_webhook_url`, `discord_username`).
+ElastAlert2 runs in a dedicated container (`elastalert2`), connected to Elasticsearch at `172.17.0.1:9200` (Docker bridge gateway, reachable from all containers in the Kibana stack). It evaluates rules every minute (`run_every: 1m`) with a `buffer_time` of 15 minutes, and sends alerts to Discord via webhook (`discord_webhook_url`, `discord_username`).
 
-Fichiers déployés dans `/opt/kibana/elastalert/`.
+Files deployed to `/opt/kibana/elastalert/`.
 
-## Règles configurées
+## Configured rules
 
-| Fichier | Déclencheur | Index |
+| File | Trigger | Index |
 |---|---|---|
-| `ssh_brute_force.yml` | ≥ 5 occurrences de `"Failed password"` en 2 min | `filebeat-*` |
-| `pfsense_blocks.yml` | ≥ 20 paquets bloqués en 5 min (`message:*block*`) | `pfsense-logs-*` |
-| `es_cluster_red.yml` | Cluster Elasticsearch en état `red` (réalerte 10 min) | `.monitoring-es-*` |
-| `es_cluster_yellow.yml` | Cluster Elasticsearch en état `yellow` (réalerte 30 min) | `.monitoring-es-*` |
+| `ssh_brute_force.yml` | ≥ 5 occurrences of `"Failed password"` in 2 min | `filebeat-*` |
+| `pfsense_blocks.yml` | ≥ 20 blocked packets in 5 min (`message:*block*`) | `pfsense-logs-*` |
+| `es_cluster_red.yml` | Elasticsearch cluster state `red` (re-alert 10 min) | `.monitoring-es-*` |
+| `es_cluster_yellow.yml` | Elasticsearch cluster state `yellow` (re-alert 30 min) | `.monitoring-es-*` |
+| `wireguard_down.yml` | WireGuard `wg0` link down message | `pfsense-logs-*` |
 
-## Configuration globale (`config.yaml`)
+## Global config (`config.yaml`)
 
 ```yaml
 es_host: 172.17.0.1
@@ -35,20 +31,18 @@ alert_time_limit:
   days: 2
 ```
 
-## Ajouter une règle
+## Adding a rule
 
-1. Ajouter une tâche `Copy rule — ...` dans
-   `config/ansible/roles/kibana/tasks/main.yml`, déposant un fichier dans
-   `/opt/kibana/elastalert/rules/`.
-2. Redéployer : `./run.sh --tags kibana`.
-3. Vérifier la prise en compte :
+1. Add a `Copy rule — ...` task in `config/ansible/roles/kibana/tasks/main.yml`, writing a file to `/opt/kibana/elastalert/rules/`.
+2. Redeploy: `./run.sh --tags kibana`.
+3. Check it is picked up:
    ```sh
    docker logs -f elastalert2
    ```
 
-## Variables requises
+## Required variables
 
 - `discord_webhook_url`
 - `discord_username`
 
-(stockées dans les `secret.yml` chiffrés via Ansible Vault)
+(stored in encrypted `secret.yml` via Ansible Vault)
