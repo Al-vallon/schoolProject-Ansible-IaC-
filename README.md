@@ -6,7 +6,7 @@
     > Specific for developers
     - [Ansible](config/ansible/README.md)
 - [Analysis Phase](doc/analysis_phase/analysis.md)
-    > Records the team's reasoning that led to the specifications
+    > Records the team's reasoning that led to the specifications. DOES NOT REFLECT CURRENT STATE
     - [Benchmark VPN](doc/analysis_phase/benchmark/benchmark-VPN.md)
     - [Benchmark Firewall](doc/analysis_phase/benchmark/benchmark-firewall.md)
     - [VPN & Firewall: Technological choices](doc/analysis_phase/technological-choices.md)
@@ -48,6 +48,7 @@
 - [Incidents & recovery](doc/incident/README.md)
     > Error recovery plan and incident procedures
     - [Disaster recovery plan](doc/incident/disaster-recovery-plan.md)
+- [Add a 3rd site](doc/3rd-site.md)
 - [Glossary](doc/glossary.md)
     > Project-specific vocabulary
 
