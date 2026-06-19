@@ -7,6 +7,10 @@ Ansible configuration to deploy services via Docker Compose on Ubuntu servers.
 Currently deployed services:
 - **Vault** (HashiCorp) - secrets management
 - **Netbox** - network infrastructure management (IPAM/DCIM)
+- **Elasticsearch** - log storage and indexing (vm001-2)
+- **Kibana** - log visualization and dashboards (vm001-2, auth via nginx Basic Auth)
+- **Filebeat** - log collection on vm001-1, vm001-2 and vm1-2
+- **ElastAlert2** - alerting on log patterns (Discord notifications)
 
 ### Structure
 
@@ -26,7 +30,11 @@ config/ansible/
 ├── roles/                          # reusable roles
 │   ├── docker/                     # docker install
 │   ├── netbox/                     # IPAM service
+│   ├── nginx_proxy/                # reverse proxy (vault.arpa, kibana.arpa, netbox.arpa…)
 │   ├── pfsense/                    # Firewall Configuration
+│   ├── pfsense_api/                # pfSense REST API setup & key management
+│   ├── wireguard/                  # WireGuard S2S tunnel
+│   ├── kibana/                     # Kibana + Elasticsearch + Filebeat + ElastAlert2 + Killswitch
 │   └── vault/                      # vault service
 └── run.sh                          # ansible launcher
 ```

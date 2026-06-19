@@ -1,13 +1,13 @@
-# Kibana — Déploiement
+# Kibana — Deployment
 
-## Procédure
+## Procedure
 
 ```sh
 cd config/ansible
 ./run.sh --tags kibana
 ```
 
-Le rôle déploie tout dans `/opt/kibana/` :
+The role deploys everything under `/opt/kibana/`:
 
 ```
 /opt/kibana/
@@ -19,13 +19,14 @@ Le rôle déploie tout dans `/opt/kibana/` :
 │   └── filebeat.yml
 └── killswitch/
     ├── app.py
-    └── api_keys.json
+    └── api_keys.json       # pf001 key only
 ```
 
-Puis `docker compose up -d` (avec arrêt préalable des conteneurs
-existants).
+The kill switch for vm1-2 (controls both pfSense) is deployed separately under `/opt/killswitch/` by the task `killswitch_vm1-2.yml`, triggered from `site.yml` on `master_chief_hosts`.
 
-## docker-compose (résumé)
+Then `docker compose up -d` is run (with a prior `docker compose down`).
+
+## docker-compose (summary)
 
 ```yaml
 services:
@@ -53,13 +54,16 @@ services:
     image: python:3.11-slim
     ports:
       - "8080:8080"
+    environment:
+      - PFSENSE_HOSTS=["10.2.98.1"]
+      - PFSENSE_LABELS=["pf001 — Site 2"]
 ```
 
-## Vérification
+## Verification
 
 ```sh
 docker compose -f /opt/kibana/docker-compose.yml ps
 curl -s http://10.2.20.100:5601/api/status | jq .status.overall.level
 ```
 
-Accès web : `http://10.2.20.100:5601`
+Web access: `http://10.2.20.100:5601` (direct) or via nginx proxy at `kibana.arpa`.

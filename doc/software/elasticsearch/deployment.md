@@ -1,26 +1,25 @@
-# Elasticsearch — Déploiement
+# Elasticsearch — Deployment
 
-## Prérequis
+## Prerequisites
 
-- Docker installé sur l'hôte (rôle `docker`)
-- `vm.max_map_count >= 262144` (configuré automatiquement par le rôle via
-  `ansible.posix.sysctl`)
+- Docker installed on the host (role `docker`)
+- `vm.max_map_count >= 262144` (configured automatically by the role via `ansible.posix.sysctl`)
 
-## Procédure
+## Procedure
 
 ```sh
 cd config/ansible
 ./run.sh --tags elasticsearch
 ```
 
-Le rôle effectue, dans l'ordre :
+The role performs, in order:
 
-1. Démarrage du service Docker
-2. Réglage de `vm.max_map_count`
-3. Création du répertoire `/opt/elasticsearch`
-4. Copie de `docker-compose.yml`
+1. Start Docker service
+2. Set `vm.max_map_count`
+3. Create `/opt/elasticsearch` directory
+4. Copy `docker-compose.yml`
 5. `docker compose up -d`
-6. Écriture des identifiants dans Vault (si accessible)
+6. Write credentials to Vault (if reachable)
 
 ## docker-compose.yml
 
@@ -43,13 +42,13 @@ volumes:
     driver: local
 ```
 
-## Vérification
+## Verification
 
 ```sh
 curl -s http://10.2.20.100:9200/_cluster/health?pretty
 curl -s http://10.2.20.100:9200/_cat/indices?v
 ```
 
-Indices attendus :
-- `filebeat-7.10.2-*` (logs système / Docker)
-- `pfsense-logs-*` (syslog pfSense)
+Expected indices:
+- `filebeat-7.10.2-*` (system / Docker logs)
+- `pfsense-logs-*` (pfSense syslog)

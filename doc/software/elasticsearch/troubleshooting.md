@@ -1,14 +1,10 @@
-# Elasticsearch — Dépannage
+# Elasticsearch — Troubleshooting
 
-## Cluster en état YELLOW ou RED
+## Cluster in YELLOW or RED state
 
-Une alerte ElastAlert2 (Discord) est déclenchée automatiquement dans ces
-cas (voir `config/ansible/roles/kibana/tasks/main.yml`). En mode
-single-node, l'état **YELLOW** est normal (les répliques de shards ne
-peuvent pas être assignées faute de second nœud) ; **RED** indique une
-perte de données potentielle et nécessite une intervention immédiate.
+An ElastAlert2 alert (Discord) is triggered automatically in these cases (see `config/ansible/roles/kibana/tasks/main.yml`). In single-node mode, **YELLOW** is normal (replica shards cannot be assigned without a second node); **RED** indicates potential data loss and requires immediate action.
 
-Diagnostic :
+Diagnosis:
 
 ```sh
 curl -s http://10.2.20.100:9200/_cluster/health?pretty
@@ -17,31 +13,28 @@ curl -s http://10.2.20.100:9200/_cat/shards?v | grep -v STARTED
 
 ## `vm.max_map_count too low`
 
-Elasticsearch refuse de démarrer si `vm.max_map_count < 262144`.
-Le rôle Ansible le configure via `ansible.posix.sysctl`, mais si le
-conteneur a été lancé manuellement :
+Elasticsearch refuses to start if `vm.max_map_count < 262144`. The Ansible role configures this via `ansible.posix.sysctl`, but if the container was started manually:
 
 ```sh
 sudo sysctl -w vm.max_map_count=262144
 ```
 
-## Espace disque plein
+## Disk full
 
-Le volume `esdata` peut grossir indéfiniment (pas d'ILM configuré,
-`setup.ilm.enabled: false` côté Filebeat). Vérifier :
+The `esdata` volume can grow indefinitely (no ILM configured, `setup.ilm.enabled: false` on the Filebeat side). Check:
 
 ```sh
 docker system df -v | grep esdata
 curl -s http://10.2.20.100:9200/_cat/indices?v\&s=store.size:desc
 ```
 
-Supprimer les vieux index si nécessaire :
+Delete old indices if needed:
 
 ```sh
 curl -X DELETE "http://10.2.20.100:9200/filebeat-7.10.2-2025.01.*"
 ```
 
-## Le conteneur ne redémarre pas
+## Container not restarting
 
 ```sh
 cd /opt/elasticsearch
