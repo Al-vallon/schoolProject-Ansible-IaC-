@@ -40,7 +40,7 @@ roles/wireguard/
 │   ├── main.yml             # orchestration (calls install then site_to_site)
 │   ├── install.yml          # installs the pfSense-pkg-WireGuard package
 │   ├── site_to_site.yml     # all the S2S tunnel configuration (core of the role)
-│   └── user_access.yml      # "user" access (wg1) — disabled for now
+│   └── user_access.yml      # "user" access (wg1) - disabled for now
 └── README-wireguard.md
 ```
 
@@ -51,7 +51,7 @@ roles/wireguard/
 - include_tasks: site_to_site.yml     # 2. configure the tunnel
 ```
 
-## 2.3 Step 1 — Package installation (`install.yml`)
+## 2.3 Step 1 - Package installation (`install.yml`)
 
 On each pfSense, the WireGuard package is (re)installed cleanly:
 
@@ -59,7 +59,7 @@ On each pfSense, the WireGuard package is (re)installed cleanly:
 2. Installation: `pkg install -y pfSense-pkg-WireGuard`.
 3. Verification that the `wg` binary is available.
 
-## 2.4 Step 2 — Tunnel configuration (`site_to_site.yml`)
+## 2.4 Step 2 - Tunnel configuration (`site_to_site.yml`)
 
 This is the core of the role. It works in a "**clean everything, then recreate
 everything**" mode, which makes it replayable (idempotent from the result's

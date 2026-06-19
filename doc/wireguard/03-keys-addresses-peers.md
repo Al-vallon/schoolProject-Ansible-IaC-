@@ -192,11 +192,11 @@ tasks that add the **static route** towards the remote LAN.
 Defined in `group_vars/all/wireguard.yml`, they are applied by the role (and
 aggregated by the `pfsense` role):
 
-- **`Allow WireGuard UDP inbound`** — allows inbound UDP `51820` on the WAN
+- **`Allow WireGuard UDP inbound`** - allows inbound UDP `51820` on the WAN
   (otherwise the remote peer cannot establish the tunnel).
-- **`Allow WireGuard tunnel traffic`** — allows `10.100.0.0/24` traffic on the
+- **`Allow WireGuard tunnel traffic`** - allows `10.100.0.0/24` traffic on the
   tunnel interface (`opt6`).
-- **`Allow to remote LAN via WireGuard`** (`critical` and `management` VLANs) —
+- **`Allow to remote LAN via WireGuard`** (`critical` and `management` VLANs) -
   allows the internal VLANs to reach the remote LAN
   (`wireguard_remote_lan_cidr`), **placed before** the private-network blocking
   rules so it is not blocked.

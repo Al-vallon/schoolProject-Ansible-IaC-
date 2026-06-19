@@ -10,7 +10,7 @@
   ansible.builtin.set_fact:
     wireguard_api_key: "{{ wireguard_pfsense_api_key_raw.stdout | trim }}"
 
-# NOTE: REST GET /tunnels returns empty when interface is assigned — use GraphQL instead
+# NOTE: REST GET /tunnels returns empty when interface is assigned - use GraphQL instead
 - name: Get existing WireGuard tunnels (via GraphQL)
   ansible.builtin.uri:
     url: "https://{{ pfsense_wan_ip }}/api/v2/graphql/"
@@ -431,7 +431,7 @@
   ansible.builtin.assert:
     that:
       - item.json.data.result_code == 0
-    fail_msg: "WireGuard tunnel to {{ item.item.name }} is DOWN — {{ item.json.data.output }}"
+    fail_msg: "WireGuard tunnel to {{ item.item.name }} is DOWN - {{ item.json.data.output }}"
     success_msg: "WireGuard tunnel to {{ item.item.name }} is UP"
   loop: "{{ wireguard_ping_response.results }}"
   loop_control:

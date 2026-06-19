@@ -14,7 +14,7 @@ This document describes how to **diagnose**, **recover**, or **rebuild** the mul
 
 ---
 
-## Part 1 — Summary
+## Part 1 - Summary
 
 ### 1.1 Objectives and principles
 
@@ -72,19 +72,19 @@ flowchart TD
 | Component | Detection | Recovery `[AUTO]` | Action `[MANUAL]` | Appendix |
 |-----------|-----------|-------------------|---------------------|----------|
 | pfSense interfaces | Ansible playbook failure | Purge stale interfaces + retry (`block/rescue`) | Re-run `pfsense` role | [A](#appendix-a--pfsense-firewall-interfaces-kill-switch) |
-| Kill switch WAN | UI `error`, WAN cut | — | « Restore WAN » button or `POST /deactivate` | [A](#appendix-a--pfsense-firewall-interfaces-kill-switch) |
+| Kill switch WAN | UI `error`, WAN cut | - | « Restore WAN » button or `POST /deactivate` | [A](#appendix-a--pfsense-firewall-interfaces-kill-switch) |
 | Vault sealed | HTTP 503, playbook blocked | Unseal on deploy if `init.json` present | Provide unseal key or restore `init.json` | [B](#appendix-b--vault-secrets) |
-| Vault init lost | `ansible.builtin.fail` | — | Restore from out-of-band backup (not automated) | [B](#appendix-b--vault-secrets) |
+| Vault init lost | `ansible.builtin.fail` | - | Restore from out-of-band backup (not automated) | [B](#appendix-b--vault-secrets) |
 | pfSense API | Port 443 unavailable 150 s | Key regeneration if `REJECTED` | Check REST API package, re-run `pfsense_api` | [C](#appendix-c--pfsense-api-and-keys) |
-| WireGuard S2S | Ansible assert + `[ALERT]` ElastAlert | — | Tunnel troubleshooting (ping, keys, WAN rules) | [D](#appendix-d--wireguard-site-to-site) |
+| WireGuard S2S | Ansible assert + `[ALERT]` ElastAlert | - | Tunnel troubleshooting (ping, keys, WAN rules) | [D](#appendix-d--wireguard-site-to-site) |
 | NetBox | Health check deploy 30×10 s | Docker container restart | Re-run `netbox` role, check Postgres | [E](#appendix-e--netbox-and-pfsense-sync) |
 | NetBox ↔ pfSense sync | `warning` logs | Retry every 300 s (infinite loop) | Fix pfSense API / Vault | [E](#appendix-e--netbox-and-pfsense-sync) |
 | Elasticsearch | `[ALERT]` RED/YELLOW Discord | `restart: unless-stopped`, `vm.max_map_count` | See [troubleshooting.md](../software/elasticsearch/troubleshooting.md) | [F](#appendix-f--elasticsearch) |
 | Kibana / Filebeat | Kibana API timeout | Container restart | Re-run `kibana` role | [G](#appendix-g--kibana-filebeat-elastalert2) |
-| ElastAlert2 | Discord alerts | — | Investigate underlying incident | [G](#appendix-g--kibana-filebeat-elastalert2) · [J](#appendix-j--security-incidents) |
-| Nginx proxy | — (non-blocking health check) | Container restart | Manually verify `/nginx-health` | [H](#appendix-h--nginx-reverse-proxy) |
-| Ansible playbook | `set -euo pipefail` in `run.sh` | — | Resume by tags `--tags` | [I](#appendix-i--ansible-deployment) |
-| SSH brute force / WAN blocks | `[ALERT]` Discord | — | Investigation, kill switch if compromised | [J](#appendix-j--security-incidents) |
+| ElastAlert2 | Discord alerts | - | Investigate underlying incident | [G](#appendix-g--kibana-filebeat-elastalert2) · [J](#appendix-j--security-incidents) |
+| Nginx proxy | - (non-blocking health check) | Container restart | Manually verify `/nginx-health` | [H](#appendix-h--nginx-reverse-proxy) |
+| Ansible playbook | `set -euo pipefail` in `run.sh` | - | Resume by tags `--tags` | [I](#appendix-i--ansible-deployment) |
+| SSH brute force / WAN blocks | `[ALERT]` Discord | - | Investigation, kill switch if compromised | [J](#appendix-j--security-incidents) |
 
 ### 1.4 Full reconstruction procedure (major disaster)
 
@@ -140,11 +140,11 @@ These points are **not** automatically covered by the current code:
 
 ---
 
-## Part 2 — Operational appendices
+## Part 2 - Operational appendices
 
 ---
 
-## Appendix A — pfSense (firewall, interfaces, kill switch)
+## Appendix A - pfSense (firewall, interfaces, kill switch)
 
 ### Role in the infrastructure
 
@@ -176,7 +176,7 @@ The code in [`killswitch/app.py`](../../config/ansible/roles/kibana/files/killsw
 ### Diagnostic commands
 
 ```bash
-# From vm001-2 — kill switch status
+# From vm001-2 - kill switch status
 curl -s http://127.0.0.1:8080/status
 
 # From pfSense (SSH or console)
@@ -197,11 +197,11 @@ curl -X POST http://10.2.20.100:8080/deactivate
 ### References
 
 - [`doc/software/kibana/killswitch.md`](../software/kibana/killswitch.md)
-- [`config/ansible/roles/pfsense/defaults/main.yml`](../../config/ansible/roles/pfsense/defaults/main.yml) — kill switch rule definition
+- [`config/ansible/roles/pfsense/defaults/main.yml`](../../config/ansible/roles/pfsense/defaults/main.yml) - kill switch rule definition
 
 ---
 
-## Appendix B — Vault (secrets)
+## Appendix B - Vault (secrets)
 
 ### Role in the infrastructure
 
@@ -245,7 +245,7 @@ ssh vm1-2 "cd /opt/services/vault && docker compose restart"
 
 ---
 
-## Appendix C — pfSense API and keys
+## Appendix C - pfSense API and keys
 
 ### Role in the infrastructure
 
@@ -277,7 +277,7 @@ cd config/ansible && ./run.sh --limit firewalls --tags pfsense_api
 
 ---
 
-## Appendix D — WireGuard site-to-site
+## Appendix D - WireGuard site-to-site
 
 ### Role in the infrastructure
 
@@ -317,7 +317,7 @@ ping -S 10.100.0.1 10.100.0.2   # from tunnel interface
 
 ---
 
-## Appendix E — NetBox and pfSense sync
+## Appendix E - NetBox and pfSense sync
 
 ### Role in the infrastructure
 
@@ -358,7 +358,7 @@ ssh vm1-2 "cd /opt/services/netbox && docker compose up -d --force-recreate"
 
 ---
 
-## Appendix F — Elasticsearch
+## Appendix F - Elasticsearch
 
 ### Role in the infrastructure
 
@@ -373,7 +373,7 @@ Search engine and log storage on `vm001-2` (`10.2.20.100:9200`). Fed by Filebeat
 | Container won't start (`vm.max_map_count`) | Insufficient sysctl | `[AUTO]` on Ansible deploy | `[MANUAL]` if started manually | [`elasticsearch/tasks/main.yml`](../../config/ansible/roles/elasticsearch/tasks/main.yml) L8-13 |
 | Disk full | `esdata` volume without ILM | `[MANUAL]` | Delete old indexes | [troubleshooting.md](../software/elasticsearch/troubleshooting.md) |
 | Container crash | JVM error / OOM | `[AUTO]` `restart: unless-stopped` | `[MANUAL]` if loop | docker-compose |
-| No post-deploy health check | Ansible gap | `[MANUAL]` | Verify manually after deploy | — |
+| No post-deploy health check | Ansible gap | `[MANUAL]` | Verify manually after deploy | - |
 
 ### Detailed procedure
 
@@ -387,7 +387,7 @@ cd /opt/elasticsearch && docker compose up -d --force-recreate
 
 ---
 
-## Appendix G — Kibana, Filebeat, ElastAlert2
+## Appendix G - Kibana, Filebeat, ElastAlert2
 
 ### Role in the infrastructure
 
@@ -401,12 +401,12 @@ cd /opt/elasticsearch && docker compose up -d --force-recreate
 | Symptom | Cause (source) | Recovery | Procedure |
 |---------|----------------|----------|-----------|
 | Kibana API timeout (30×5 s) | Slow or crashed service | `[AUTO]` Ansible retry | [`kibana/tasks/main.yml`](../../config/ansible/roles/kibana/tasks/main.yml) L255-263 |
-| Kibana still down after deploy | No explicit `fail` | `[MANUAL]` | Check logs, restart container | — |
-| Logs missing in Kibana | Filebeat `ignore_missing: true` | — | `[MANUAL]` Check source log paths | filebeat configs |
-| `[ALERT]` SSH brute force | ≥5 « Failed password » / 2 min | — | `[MANUAL]` SSH investigation | `ssh_brute_force.yml` |
-| `[ALERT]` pfSense block storm | ≥20 WAN blocks / 5 min | — | `[MANUAL]` Analyze pfSense logs | `pfsense_blocks.yml` |
+| Kibana still down after deploy | No explicit `fail` | `[MANUAL]` | Check logs, restart container | - |
+| Logs missing in Kibana | Filebeat `ignore_missing: true` | - | `[MANUAL]` Check source log paths | filebeat configs |
+| `[ALERT]` SSH brute force | ≥5 « Failed password » / 2 min | - | `[MANUAL]` SSH investigation | `ssh_brute_force.yml` |
+| `[ALERT]` pfSense block storm | ≥20 WAN blocks / 5 min | - | `[MANUAL]` Analyze pfSense logs | `pfsense_blocks.yml` |
 | Kill switch container crash on startup | Invalid `PFSENSE_HOSTS` or `api_keys.json` | `[MANUAL]` | Check env and key file | [`killswitch/app.py`](../../config/ansible/roles/kibana/files/killswitch/app.py) |
-| pfSense errors swallowed | `except Exception: continue` | — | `[MANUAL]` Test API manually | same L185-186 |
+| pfSense errors swallowed | `except Exception: continue` | - | `[MANUAL]` Test API manually | same L185-186 |
 
 ### Diagnostic commands
 
@@ -431,7 +431,7 @@ cd config/ansible && ./run.sh --tags filebeat
 
 ---
 
-## Appendix H — Nginx reverse proxy
+## Appendix H - Nginx reverse proxy
 
 ### Role in the infrastructure
 
@@ -442,7 +442,7 @@ Reverse proxy on `vm1-2` exposing Vault and NetBox via virtual hosts.
 | Symptom | Cause (source) | Recovery | Procedure |
 |---------|----------------|----------|-----------|
 | Deploy « successful » but proxy down | `ignore_errors: true` on health check | `[MANUAL]` | Verify manually | [`nginx_proxy/tasks/main.yml`](../../config/ansible/roles/nginx_proxy/tasks/main.yml) L46-54 |
-| Backend unreachable | Vault or NetBox down | `[MANUAL]` | Fix backend first | — |
+| Backend unreachable | Vault or NetBox down | `[MANUAL]` | Fix backend first | - |
 
 ### Diagnostic commands
 
@@ -462,7 +462,7 @@ cd config/ansible && ./run.sh --tags nginx_proxy --limit vm1-2
 
 ---
 
-## Appendix I — Ansible deployment
+## Appendix I - Ansible deployment
 
 ### Role in the infrastructure
 
@@ -473,9 +473,9 @@ The entire infrastructure is deployed via [`config/ansible/site.yml`](../../conf
 | Symptom | Cause (source) | Recovery | Procedure |
 |---------|----------------|----------|-----------|
 | Playbook stops immediately | `set -euo pipefail` | `[MANUAL]` | Fix error, re-run | [`run.sh`](../../config/ansible/run.sh) L2 |
-| Vault decryption error | Incorrect password | `[MANUAL]` | `--ask-vault-pass` with correct password | — |
-| Playbook interrupted mid-run | SSH timeout, VM reboot | `[MANUAL]` | Re-run with targeted tags | — |
-| No `.retry` file | `retry_files_enabled = False` | — | Re-run manually | [`ansible.cfg`](../../config/ansible/ansible.cfg) |
+| Vault decryption error | Incorrect password | `[MANUAL]` | `--ask-vault-pass` with correct password | - |
+| Playbook interrupted mid-run | SSH timeout, VM reboot | `[MANUAL]` | Re-run with targeted tags | - |
+| No `.retry` file | `retry_files_enabled = False` | - | Re-run manually | [`ansible.cfg`](../../config/ansible/ansible.cfg) |
 | SSH agent fails | Missing key | `[MANUAL]` | Check `~/.ssh/id_ed25519_epitech_tnsa810` or `--no-ssh-agent` | [`run.sh`](../../config/ansible/run.sh) |
 
 ### Playbook recovery strategy
@@ -494,7 +494,7 @@ The entire infrastructure is deployed via [`config/ansible/site.yml`](../../conf
 
 ---
 
-## Appendix J — Security incidents
+## Appendix J - Security incidents
 
 ### Role in the infrastructure
 
@@ -506,9 +506,9 @@ ElastAlert2 detects suspicious behavior and notifies Discord. No corrective acti
 |-------|-----------|-----------|----------------------|
 | SSH Brute Force | ≥5 failures / 2 min | `[ALERT]` | `[MANUAL]` Identify source IP, block via pfSense, check bastion |
 | pfSense Block Storm WAN | ≥20 blocks / 5 min | `[ALERT]` | `[MANUAL]` Analyze WAN logs, detect scan/attack |
-| Elasticsearch RED | immediate | `[ALERT]` | `[MANUAL]` Appendix F — risk of log loss |
+| Elasticsearch RED | immediate | `[ALERT]` | `[MANUAL]` Appendix F - risk of log loss |
 | WireGuard down | wg0 down log | `[ALERT]` | `[MANUAL]` Appendix D |
-| Suspected WAN compromise | — | — | `[MANUAL]` Activate kill switch (`POST /activate`), investigate, restore (`POST /deactivate`) |
+| Suspected WAN compromise | - | - | `[MANUAL]` Activate kill switch (`POST /activate`), investigate, restore (`POST /deactivate`) |
 
 ### Kill switch procedure for security incidents
 
