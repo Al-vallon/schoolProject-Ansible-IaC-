@@ -1,8 +1,8 @@
-# Kibana — Overview
+# Kibana - Overview
 
 ## Role
 
-Kibana provides the log visualization interface on top of Elasticsearch — dashboards, search, and exploration of the `filebeat-7.10.2-*` and `pfsense-logs-*` indices.
+Kibana provides the log visualization interface on top of Elasticsearch - dashboards, search, and exploration of the `filebeat-7.10.2-*` and `pfsense-logs-*` indices.
 
 The Ansible role `kibana` deploys a **full stack** on `vm001-2` via a single `docker-compose.yml`:
 
@@ -29,7 +29,7 @@ Ansible files:
 
 ## Access
 
-Kibana is **not directly exposed** — it is accessible only through the nginx reverse proxy (`kibana.arpa`, port `80`) which enforces **HTTP Basic Auth**.
+Kibana is **not directly exposed** - it is accessible only through the nginx reverse proxy (`kibana.arpa`, port `80`) which enforces **HTTP Basic Auth**.
 
 Credentials: `vault_kibana_user` / `vault_kibana_password` (defined in encrypted `secret.yml` via Ansible Vault).
 
@@ -56,14 +56,14 @@ Two deployments:
 | **killswitch vm001-2** | `vm001-2` (`/opt/kibana/killswitch/`) | pf001 (`10.2.98.1`) only | `8080` |
 | **killswitch vm1-2** | `vm1-2` (`/opt/killswitch/`) | pf1 + pf001 (dual-card UI) | `8080` |
 
-The vm1-2 instance is the **primary interface** — it controls both firewalls from a single page with one card per pfSense. vm001-2 is only for pf001 access from the site 2 network.
+The vm1-2 instance is the **primary interface** - it controls both firewalls from a single page with one card per pfSense. vm001-2 is only for pf001 access from the site 2 network.
 
 **Access:**
 ```bash
-# Primary UI — controls both pfSense (from vm1-2):
+# Primary UI - controls both pfSense (from vm1-2):
 ssh -L 8080:localhost:8080 vm1-2
 
-# Site 2 only — controls pf001 (from vm001-2):
+# Site 2 only - controls pf001 (from vm001-2):
 ssh -L 8080:localhost:8080 vm001-2
 ```
 
@@ -71,6 +71,6 @@ Source: `config/ansible/roles/kibana/files/killswitch/app.py`
 
 ## See also
 
-- [filebeat](../filebeat/overview.md) — log collection
-- [elasticsearch](../elasticsearch/overview.md) — log storage
-- [elastalert.md](elastalert.md) — Discord alerts
+- [filebeat](../filebeat/overview.md) - log collection
+- [elasticsearch](../elasticsearch/overview.md) - log storage
+- [elastalert.md](elastalert.md) - Discord alerts

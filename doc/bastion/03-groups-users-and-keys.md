@@ -74,9 +74,9 @@ each test user.
 
 ## 3.6 Adding a new user
 
-**For testing** — add to `bastion_users` in defaults and re-run the role.
+**For testing** - add to `bastion_users` in defaults and re-run the role.
 
-**For production** — connect as admin and use `--osh` commands:
+**For production** - connect as admin and use `--osh` commands:
 
 ```bash
 ssh -i bastionadmin_key -p 22222 bastionadmin@5.196.51.229
@@ -97,7 +97,7 @@ When groups are configured, `setup_groups.yml`:
 3. Uses regexp `<groupname>@bastion` so only the matching line is updated.
 
 If `KEY_NOT_FOUND` appears during deployment, the group may not have been
-created correctly — re-run the role or check bastion logs.
+created correctly - re-run the role or check bastion logs.
 
 ## 3.8 Network policies
 

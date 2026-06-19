@@ -1,4 +1,4 @@
-# Elasticsearch — Overview
+# Elasticsearch - Overview
 
 ## Role
 
@@ -38,7 +38,7 @@ Elasticsearch is not publicly exposed. It is reachable from:
 
 | Source | Path | Note |
 |--------|------|------|
-| vm001-2 (same host) | `172.17.0.1:9200` (Docker gateway) or `localhost:9200` | — |
+| vm001-2 (same host) | `172.17.0.1:9200` (Docker gateway) or `localhost:9200` | - |
 | vm001-1 (CRITICAL VLAN `10.2.98.100`) | `10.2.20.100:9200` | Requires pfSense rule `CRITICAL allow vm1 to Elasticsearch` |
 | vm1-2 (site 1, `10.1.98.100`) | `10.2.20.100:9200` via WireGuard S2S | Covered by VLAN rule `Allow to remote LAN via WireGuard (MGMT)` |
 

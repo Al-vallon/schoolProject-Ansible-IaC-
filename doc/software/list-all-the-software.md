@@ -95,8 +95,8 @@ Three Filebeat instances are deployed across the infrastructure:
 | **filebeat (vm1-2)** | vm1-2 (VLAN 98) | Docker container logs (Vault, Netbox), system logs | Elasticsearch on `10.2.20.100:9200` via WireGuard |
 
 **Log indices:**
-- `filebeat-7.10.2-YYYY.MM.DD` — system and container logs
-- `pfsense-logs-YYYY.MM.DD` — pfSense syslog (firewall events)
+- `filebeat-7.10.2-YYYY.MM.DD` - system and container logs
+- `pfsense-logs-YYYY.MM.DD` - pfSense syslog (firewall events)
 
 > **Note:** vm001-1 (CRITICAL VLAN) requires a specific firewall rule to allow TCP port 9200 to vm001-2 (MANAGEMENT VLAN). This rule is managed by Ansible in `roles/pfsense/defaults/main.yml` (`CRITICAL allow vm1 to Elasticsearch`).
   
@@ -145,14 +145,14 @@ Three Filebeat instances are deployed across the infrastructure:
 - Exploration of business data
 - Reporting and custom alerts
 ### Deployment in this project
-- **Host:** vm001-2 (VLAN 20 — management), port `5601`
+- **Host:** vm001-2 (VLAN 20 - management), port `5601`
 - **Version:** Kibana OSS 7.10.2 (Docker)
 - **Access:** exposed via the nginx reverse proxy at `http://kibana.arpa` (port 80)
 - **Authentication:** HTTP Basic Auth enforced by nginx (credentials: `vault_kibana_user` / `vault_kibana_password`, defined in Ansible Vault secrets)
 
 **Dashboards pre-configured:**
 - Vault audit logs (index `filebeat-7.10.2`)
-- pfSense firewall logs — global + per-site (pf1 / pf001) (index `pfsense-logs`)
+- pfSense firewall logs - global + per-site (pf1 / pf001) (index `pfsense-logs`)
 - Netbox container logs (index `filebeat-7.10.2`, filter `container.name: *netbox*`)
 - WireGuard tunnel status (index `pfsense-logs`)
 
@@ -183,9 +183,9 @@ ssh -ND 9999 vm1-2
 - Real-time monitoring and alerting
 - Powering search engines for web applications
 ### Deployment in this project
-- **Host:** vm001-2 (VLAN 20 — management), port `9200`
+- **Host:** vm001-2 (VLAN 20 - management), port `9200`
 - **Version:** Elasticsearch OSS 7.10.2 (Docker)
-- **Access:** internal only — not exposed publicly. Accessible from:
+- **Access:** internal only - not exposed publicly. Accessible from:
   - vm001-2 itself (same host, via `localhost:9200` or `172.17.0.1:9200` from Docker)
   - vm001-1 via VLAN rule (TCP 9200 whitelisted from CRITICAL VLAN)
   - vm1-2 via WireGuard S2S tunnel (`10.2.20.100:9200`)

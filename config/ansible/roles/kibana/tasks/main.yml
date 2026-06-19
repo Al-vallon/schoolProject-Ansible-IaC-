@@ -11,7 +11,7 @@
     state: directory
     mode: '0755'
 
-# ElastAlert2 — répertoires et fichiers config
+# ElastAlert2 - répertoires et fichiers config
 - name: Create ElastAlert2 directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -39,7 +39,7 @@
       alert_time_limit:
         days: 2
 
-- name: Copy rule — SSH brute force
+- name: Copy rule - SSH brute force
   ansible.builtin.copy:
     dest: /opt/kibana/elastalert/rules/ssh_brute_force.yml
     mode: '0644'
@@ -67,7 +67,7 @@
         - num_hits
         - host.name
 
-- name: Copy rule — pfSense WAN blocks
+- name: Copy rule - pfSense WAN blocks
   ansible.builtin.copy:
     dest: /opt/kibana/elastalert/rules/pfsense_blocks.yml
     mode: '0644'
@@ -88,14 +88,14 @@
       discord_username: "{{ discord_username }}"
       discord_emoji_title: ":shield:"
       alert_text: |
-        pfSense — Block Storm WAN détecté !
+        pfSense - Block Storm WAN détecté !
         {0} paquets bloqués en 5 minutes
         Source : {1}
       alert_text_args:
         - num_hits
         - log.source.address
 
-- name: Copy rule — Elasticsearch cluster RED
+- name: Copy rule - Elasticsearch cluster RED
   ansible.builtin.copy:
     dest: /opt/kibana/elastalert/rules/es_cluster_red.yml
     mode: '0644'
@@ -117,11 +117,11 @@
       discord_username: "{{ discord_username }}"
       discord_emoji_title: ":red_circle:"
       alert_text: |
-        Elasticsearch — Cluster en état RED !
+        Elasticsearch - Cluster en état RED !
         Le cluster est dégradé, des données peuvent être perdues.
         Intervention immédiate requise.
 
-- name: Copy rule — WireGuard tunnel down
+- name: Copy rule - WireGuard tunnel down
   ansible.builtin.copy:
     dest: /opt/kibana/elastalert/rules/wireguard_down.yml
     mode: '0644'
@@ -148,7 +148,7 @@
         Vérifier la connectivité S2S entre pf1 et pf001.
       alert_text_args: []
 
-- name: Copy rule — Elasticsearch cluster YELLOW
+- name: Copy rule - Elasticsearch cluster YELLOW
   ansible.builtin.copy:
     dest: /opt/kibana/elastalert/rules/es_cluster_yellow.yml
     mode: '0644'
@@ -170,11 +170,11 @@
       discord_username: "{{ discord_username }}"
       discord_emoji_title: ":yellow_circle:"
       alert_text: |
-        🟡 Elasticsearch — Cluster en état YELLOW.
+        🟡 Elasticsearch - Cluster en état YELLOW.
         Certains shards secondaires ne sont pas assignés.
         Surveillance recommandée.
 
-# Filebeat — répertoire et config
+# Filebeat - répertoire et config
 
 - name: Create Filebeat config directory
   ansible.builtin.file:
@@ -243,7 +243,7 @@
     'Recreated' in kibana_docker_compose_output.stderr
 
 
-# Index patterns — recréés à chaque run pour survivre à un reset de Kibana
+# Index patterns - recréés à chaque run pour survivre à un reset de Kibana
 - name: Wait for Kibana API to be available
   ansible.builtin.uri:
     url: "http://127.0.0.1:5601/api/status"
@@ -283,7 +283,7 @@
       value: "filebeat-7.10.2"
     status_code: [200]
 
-# Dashboards — recréés à chaque run pour survivre à un reset de Kibana
+# Dashboards - recréés à chaque run pour survivre à un reset de Kibana
 - name: Create/refresh Kibana dashboards and visualizations
   ansible.builtin.uri:
     url: "http://127.0.0.1:5601/api/saved_objects/_bulk_create?overwrite=true"

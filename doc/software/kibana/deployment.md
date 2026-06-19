@@ -1,4 +1,4 @@
-# Kibana — Deployment
+# Kibana - Deployment
 
 ## Procedure
 
@@ -56,7 +56,7 @@ services:
       - "8080:8080"
     environment:
       - PFSENSE_HOSTS=["10.2.98.1"]
-      - PFSENSE_LABELS=["pf001 — Site 2"]
+      - PFSENSE_LABELS=["pf001 - Site 2"]
 ```
 
 ## Verification

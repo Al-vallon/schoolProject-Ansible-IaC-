@@ -34,21 +34,21 @@ groups, egress keys on target VMs, and test users.
 ## Contents
 
 1. [Architecture and operation](01-architecture-operation.md)
-   — problem solved, network placement, access flow.
+   - problem solved, network placement, access flow.
 2. [Deployment with Ansible](02-ansible-deployment.md)
-   — role, playbook order, commands.
+   - role, playbook order, commands.
 3. [Groups, users and keys](03-groups-users-and-keys.md)
-   — ACL model, variables, egress key deployment.
+   - ACL model, variables, egress key deployment.
 4. [Verification and troubleshooting](04-verification-troubleshooting.md)
-   — how to test connections and fix common issues.
+   - how to test connections and fix common issues.
 
 ## Related documents
 
-- [VLAN 99 — network design](../specifications/Vlans.md#vlan-99---bastion)
+- [VLAN 99 - network design](../specifications/Vlans.md#vlan-99---bastion)
 - [Machine assignment](../specifications/specifications.md) (`vm1-1`)
 - [Disaster recovery prerequisites](../incident/disaster-recovery-plan.md)
-- [Software overview — Bastion](../software/list-all-the-software.md#bastion)
-- [Upstream documentation — The Bastion (OVH)](https://ovh.github.io/the-bastion/)
+- [Software overview - Bastion](../software/list-all-the-software.md#bastion)
+- [Upstream documentation - The Bastion (OVH)](https://ovh.github.io/the-bastion/)
 
 ## Where the files are located
 
@@ -60,4 +60,4 @@ groups, egress keys on target VMs, and test users.
 | pfSense NAT (WAN :22222) | `config/ansible/host_vars/pfsense-vm1/vars.yml` |
 | pfSense firewall rules (VLAN 99) | `config/ansible/roles/pfsense/defaults/main.yml` |
 | Inventory group | `config/ansible/inventory/hosts.yml` (`bastion_hosts`) |
-| Main playbook | `config/ansible/site.yml` — tag `bastion` |
+| Main playbook | `config/ansible/site.yml` - tag `bastion` |

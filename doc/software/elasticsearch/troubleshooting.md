@@ -1,4 +1,4 @@
-# Elasticsearch — Troubleshooting
+# Elasticsearch - Troubleshooting
 
 ## Cluster in YELLOW or RED state
 

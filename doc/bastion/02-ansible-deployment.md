@@ -19,7 +19,7 @@ Play order in `config/ansible/site.yml`:
 2. docker           (Docker on all VMs, including vm1-1)
 3. vault / nginx    (master chief services)
 4. pfsense_api      (API key for WireGuard)
-5. wireguard        (inter-site tunnel — bastion reaches slave site via this)
+5. wireguard        (inter-site tunnel - bastion reaches slave site via this)
 6. bastion          ← The Bastion on vm1-1
 7. elasticsearch / kibana / netbox / filebeat
 ```
@@ -43,7 +43,7 @@ roles/bastion/
 └── handlers/main.yml           # restart container, wait for sshd
 ```
 
-## 2.3 Step 1 — Container deployment (`main.yml`)
+## 2.3 Step 1 - Container deployment (`main.yml`)
 
 | # | Step | Detail |
 |---|------|--------|
@@ -58,7 +58,7 @@ roles/bastion/
 On first run, if no admin public key is provided (`bastion_admin_ssh_pubkey_path`),
 the role generates an ed25519 key pair and prints connection instructions.
 
-## 2.4 Step 2 — Groups and egress keys (`setup_groups.yml`)
+## 2.4 Step 2 - Groups and egress keys (`setup_groups.yml`)
 
 For each group defined in `bastion_groups`:
 
@@ -70,7 +70,7 @@ For each group defined in `bastion_groups`:
 Keys are matched by regexp (`<group>@bastion`) so re-runs replace stale keys
 without touching unrelated entries.
 
-## 2.5 Step 3 — Test users (`setup_users.yml`)
+## 2.5 Step 3 - Test users (`setup_users.yml`)
 
 If `bastion_users` is non-empty, the role creates demo accounts, adds them to
 their groups, and pauses with copy-paste connection commands.

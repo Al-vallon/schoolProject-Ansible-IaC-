@@ -20,14 +20,14 @@ a bastion host.
 - Access to internal machines is controlled through **groups** and **egress keys**.
 - Users reach targets with a proxy command: `ssh … -- user@target`.
 
-The slave site has **no bastion** (by design — see
+The slave site has **no bastion** (by design - see
 [VLAN specifications](../specifications/Vlans.md)).
 
 ## 1.3 Network placement
 
 | Layer | Detail |
 |-------|--------|
-| VLAN | **99 — Bastion** (`10.1.99.0/24`) |
+| VLAN | **99 - Bastion** (`10.1.99.0/24`) |
 | VM | `vm1-1` at `10.1.99.100` |
 | Isolation | Bastion is separated from the critical VLAN (98) to limit blast radius |
 | DNS | `bastion.arpa` → `10.1.99.100` (pfSense override on `pfsense-vm1`) |
@@ -42,8 +42,8 @@ rather than alongside Vault, NetBox or Elasticsearch.
 2. pfSense **NAT** forwards `WAN:22222` → `10.1.99.100:22222`.
 3. The Bastion container listens on port **22222** on `vm1-1` (host networking).
 4. From the bastion, SSH traffic is allowed by pfSense rules to:
-   - the **Critical VLAN** (98) — e.g. `vm1-2`, `vm001-1` (via WireGuard),
-   - the **Management VLAN** (20) — e.g. `vm001-2` (via WireGuard).
+   - the **Critical VLAN** (98) - e.g. `vm1-2`, `vm001-1` (via WireGuard),
+   - the **Management VLAN** (20) - e.g. `vm001-2` (via WireGuard).
 
 > Ansible reaches `vm1-1` through a **different** path: WAN port `2222` →
 > `10.1.99.100:22` (direct SSH to the VM, not through The Bastion container).
@@ -110,7 +110,7 @@ ssh -i <USER_KEY> -p 22222 -t \
 | `<TARGET_USER>` | OS user on the target VM |
 | `<TARGET_IP>` | Internal IP of the target |
 
-Example — connect to `vm001-2` as `ubuntu2`:
+Example - connect to `vm001-2` as `ubuntu2`:
 
 ```bash
 ssh -i testmgmt_key -p 22222 -t \

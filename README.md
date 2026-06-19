@@ -9,7 +9,7 @@ Documentation for the **T-NSA-810-CIA** project: multi-site hybrid infrastructur
 | Developer / IaC | [Ansible configuration](config/ansible/README.md) |
 | External SSH access | [Bastion index](doc/bastion/README.md) |
 | Operations / incident | [Disaster recovery plan](doc/incident/disaster-recovery-plan.md) |
-| Site-to-site VPN | [WireGuard — troubleshooting](doc/wireguard/04-verification-troubleshooting.md) |
+| Site-to-site VPN | [WireGuard - troubleshooting](doc/wireguard/04-verification-troubleshooting.md) |
 | Epitech review / defense | [Follow-up 1](doc/epitech/follow-up-1.md) · [Follow-up 2](doc/epitech/follow-up-2.md) |
 | Infrastructure overview | [Specifications](doc/specifications/specifications.md) · [Infrastructure diagram](doc/specifications/infrastructure.svg) |
 
@@ -17,9 +17,9 @@ Documentation for the **T-NSA-810-CIA** project: multi-site hybrid infrastructur
 
 ### Infrastructure as Code
 
-> Automated deployment and configuration ([glossary — IaC](doc/glossary.md#acronyms))
+> Automated deployment and configuration ([glossary - IaC](doc/glossary.md#acronyms))
 
-- [Ansible — main guide](config/ansible/README.md)
+- [Ansible - main guide](config/ansible/README.md)
 - **Ansible roles**
     - [Bastion](config/ansible/roles/bastion/README.md)
     - [WireGuard (role)](config/ansible/roles/wireguard/README-wireguard.md)
@@ -92,7 +92,7 @@ Documentation for the **T-NSA-810-CIA** project: multi-site hybrid infrastructur
 
 ### Bastion
 
-> Secure SSH jump host for external access (master site only — `vm1-1`, VLAN 99)
+> Secure SSH jump host for external access (master site only - `vm1-1`, VLAN 99)
 
 - [Bastion index](doc/bastion/README.md)
 - [Architecture and operation](doc/bastion/01-architecture-operation.md)
@@ -101,7 +101,7 @@ Documentation for the **T-NSA-810-CIA** project: multi-site hybrid infrastructur
 - [Verification and troubleshooting](doc/bastion/04-verification-troubleshooting.md)
 - [Ansible role (quick reference)](config/ansible/roles/bastion/README.md)
 - [Recovery prerequisites](doc/incident/disaster-recovery-plan.md)
-- [Upstream documentation — The Bastion (OVH)](https://ovh.github.io/the-bastion/)
+- [Upstream documentation - The Bastion (OVH)](https://ovh.github.io/the-bastion/)
 
 ### WireGuard
 
@@ -119,6 +119,7 @@ Documentation for the **T-NSA-810-CIA** project: multi-site hybrid infrastructur
 
 - [Incidents index](doc/incident/README.md)
 - [Disaster recovery plan (DRP)](doc/incident/disaster-recovery-plan.md)
+- [Add a 3rd site](doc/3rd-site.md)
 
 ### Epitech follow-up
 

@@ -1,4 +1,4 @@
-# Elasticsearch — Deployment
+# Elasticsearch - Deployment
 
 ## Prerequisites
 

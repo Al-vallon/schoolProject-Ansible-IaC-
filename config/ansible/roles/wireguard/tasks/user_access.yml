@@ -1,6 +1,6 @@
 ---
 # Configure WireGuard user access tunnel (Phase 2) via pfSense REST API
-# Tunnel wg1 / tun_wg1, interface opt7 — distinct from site-to-site wg0
+# Tunnel wg1 / tun_wg1, interface opt7 - distinct from site-to-site wg0
 
 # - name: Map WireGuard user access variables (master)
 #   ansible.builtin.set_fact:
@@ -243,7 +243,7 @@
 #         wireguard_pfsense_user_access_can_assign_interface: "{{ wireguard_user_verify.stdout is search('INTERFACE_EXISTS') }}"
 #       when: not ansible_check_mode
 
-# - name: WireGuard user access disabled — no opt7 assignment for firewall
+# - name: WireGuard user access disabled - no opt7 assignment for firewall
 #   ansible.builtin.set_fact:
 #     wireguard_pfsense_user_access_can_assign_interface: false
 #   when: not (wireguard_user_access_cfg.enabled | default(false) | bool)

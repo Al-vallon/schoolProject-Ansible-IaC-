@@ -44,7 +44,7 @@ ls -la /opt/services/bastion/logs/
 
 ### On pfSense (web UI)
 
-- **Firewall → NAT → Port Forward**: rule **Bastion SSH** — WAN `:22222` → `10.1.99.100:22222`.
+- **Firewall → NAT → Port Forward**: rule **Bastion SSH** - WAN `:22222` → `10.1.99.100:22222`.
 - **Firewall → Rules → Bastion**: allow SSH to Critical and Management VLANs.
 - **Services → DHCP → Static mappings**: `vm1` at `10.1.99.100` on VLAN 99.
 
@@ -107,7 +107,7 @@ cd config/ansible
 ```
 
 For SSH brute-force alerts involving the bastion, see
-[Appendix J — Security incidents](../incident/disaster-recovery-plan.md#appendix-j--security-incidents)
+[Appendix J - Security incidents](../incident/disaster-recovery-plan.md#appendix-j--security-incidents)
 in the DRP.
 
 ## 4.5 Security notes
