@@ -1,54 +1,41 @@
-# Bastion
+# Bastion Ansible Role
 
-This [The Bastion](https://github.com/ovh/the-bastion) deployment allows external
-access to internal machines through the Bastion.
+Deploys [The Bastion](https://github.com/ovh/the-bastion) on `vm1-1` (master
+site, VLAN 99) via Docker Compose.
 
-The Bastion documentation : https://ovh.github.io/the-bastion/
+**Full documentation:** [doc/bastion/README.md](../../../doc/bastion/README.md)
 
-It allows authenticating, identify and log access and what's being done.
+## Quick reference
 
-The role installs the Bastion on VM1-1 and creates 2 groups : management and 
-infra with different accesses for test purpose.
+| Item | Value |
+|------|--------|
+| Target host | `vm1-1` (`bastion_hosts`) |
+| External SSH | `5.196.51.229:22222` (pfSense NAT) |
+| Playbook tag | `bastion` |
+| Defaults | `defaults/main.yml` (groups, users, port) |
+| Host overrides | `host_vars/vm1-1/vars.yml` |
 
-The role also creates 2 users (one in each) for testing purpose and prints the
-ssh key and a command to try to connect to a host. 
+## Deploy
 
-
-```mermaid
-sequenceDiagram
-    actor USER as USER (external network)
-    participant BASTION
-    participant VM as INTERNAL MACHINE
-    USER->>BASTION: connection
-    Note over BASTION: logs connection
-    BASTION->>VM: connection
-    VM->>BASTION: connection OK
-    BASTION->>USER: connection OK
-    USER->>BASTION: ssh command
-    Note over BASTION: logs command
-    BASTION->>VM: ssh command
-    VM->>BASTION: stdout/stderr
-    BASTION->>USER: stdout/stderr
+```bash
+cd config/ansible
+./run.sh --limit vm1-1 --tags bastion
 ```
 
-Usually connecting to a host through the Bastion is done with command :
+## Connect through the bastion
+
 ```bash
-ssh -i <SSH_KEY> -p 22222 -t \
-    <USER>@<PFSENSE_MASTER_IP> \
-    -- <TARGET_MACHINE_USER>@<TARGET_MACHINE_IP>
+ssh -i <USER_KEY> -p 22222 -t \
+    <BASTION_USER>@5.196.51.229 \
+    -- <TARGET_USER>@<TARGET_IP>
 ```
 
-with :
-- `<SSH_KEY>` The ssh private key given by the bastion
-    > same for all targeted host, it's for bastion authentication
-- `<USER>` The User as known by the bastion
-- `<PFSENSE_MASTER_IP>` The IP of the WAN IP where the bastion is. See 
-    Ansible variable `pfsense_vm1_wan_ip`
-- `<TARGET_MACHINE_USER>` The user in the target machine.
-- `<TARGET_MACHINE_IP>` The internal IP of the target machine.
+Example:
 
-For example, connecting to vm001-2:
 ```bash
- ssh -i testmgmt_key -p 22222 -t \
+ssh -i testmgmt_key -p 22222 -t \
     testmgmt@5.196.51.229 -- ubuntu2@10.2.20.100
 ```
+
+See [doc/bastion/](../../../doc/bastion/) for architecture, groups, keys and
+troubleshooting.

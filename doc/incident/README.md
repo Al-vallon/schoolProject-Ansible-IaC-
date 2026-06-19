@@ -1,17 +1,17 @@
-# Incidents et reprise sur erreur
+# Incidents and recovery
 
-Documentation relative à la gestion des incidents et à la reprise de
-l'infrastructure.
+Documentation for incident handling and infrastructure recovery.
 
 ## Documents
 
 | Document | Description |
 |----------|-------------|
-| [Disaster Recovery Plan](disaster-recovery-plan.md) | Stratégie complète : synthèse, matrices symptôme → action, procédure de rebuild, 10 annexes par composant |
+| [Disaster Recovery Plan](disaster-recovery-plan.md) | Full strategy: summary, symptom → action matrices, rebuild procedure, 10 component annexes |
 
-## Documents connexes
+## Related documents
 
-- [Dépannage Elasticsearch](../software/elasticsearch/troubleshooting.md)
-- [Kill switch WAN](../software/kibana/killswitch.md)
-- [Vérification WireGuard](../wireguard/04-verification-depannage.md)
-- [Alertes ElastAlert2](../software/kibana/elastalert.md)
+- [Bastion troubleshooting](../bastion/04-verification-troubleshooting.md)
+- [Elasticsearch troubleshooting](../software/elasticsearch/troubleshooting.md)
+- [WAN kill switch](../software/kibana/killswitch.md)
+- [WireGuard verification](../wireguard/04-verification-troubleshooting.md)
+- [ElastAlert2 alerts](../software/kibana/elastalert.md)
